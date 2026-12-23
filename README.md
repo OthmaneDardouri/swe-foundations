@@ -35,6 +35,8 @@ Open [`site/index.html`](site/index.html) in your browser (download or clone the
 - **Trade-offs:** one card per lesson with what a choice gives, what it costs, and when it's wrong.
 - **PoC case studies.** You lead a PoC for three different clients. The twelve decisions are the same, the best answers are not. You leave with a written design record.
 
+The neon signs on the first page are links to lessons. Sound is off until you press the speaker at the top right. If your computer is set to reduce motion, the page stays still.
+
 Read the [PoC playbook](PLAYBOOK.md) before the case studies.
 
 ## Start here

@@ -54,7 +54,7 @@ const VERDICT = [['bad', 'Costly here'], ['ask', 'Workable'], ['good', 'Best her
 const mix = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 const answers = (list, mine) => `<div class="opts">${list.map(o => { const [c, t] = VERDICT[o.score]; return `<div class="opt ${o === mine ? 'mine' : ''}"><strong><span class="chip ${c}">${t}</span>${o.text}</strong><p>${o.why}</p></div>`; }).join('')}</div>`;
 const buttons = list => `<div class="opts">${list.map((o, i) => `<button data-i="${i}">${o.text}</button>`).join('')}</div>`;
-const chosen = (box, list, f) => { $('.opts', box).onclick = e => { const b = e.target.closest('button'); if (b) f(list[b.dataset.i]); }; };
+const chosen = (box, list, f) => { $('.opts', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; const o = list[b.dataset.i]; f(o); FX.verdict(o.score, box); }; };
 const cardHtml = c => `<h3>${c[0]}</h3><dl><div><dt>What it gives you</dt><dd>${c[1]}</dd></div><div><dt>What it costs</dt><dd>${c[2]}</dd></div><div><dt>When it's wrong</dt><dd>${c[3]}</dd></div></dl>`;
 const near = el => el.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
 
@@ -94,7 +94,7 @@ function checkpoint(el, id) {
     });
   };
   const end = () => {
-    G.check[id] = Math.max(G.check[id] || 0, ok); save();
+    FX.result(ok >= 5); G.check[id] = Math.max(G.check[id] || 0, ok); save();
     frame(`<h2>${ok >= 5 ? 'Passed' : 'Not yet'}: ${ok} of ${Q.length}</h2><p class="sit">${ok >= 5 ? 'You can use the ideas of this week. The written exam below asks for the reasoning behind them.' : 'You need 5. Go back to the lessons below, then try again.'}</p>${miss.size ? `<p>To review: ${[...miss].sort((a, b) => a - b).map(d => `<a href="#day-${d}">lesson ${d}</a>`).join(', ')}.</p>` : ''}<p><button class="${ok >= 5 ? '' : 'go'} again">Repeat the checkpoint</button></p>`);
     $('.again', el).onclick = () => { checkpoint(el, id); };
   };
@@ -137,6 +137,7 @@ function cases(el) {
       trust: ['Nobody believes the result', 'Something went wrong in front of the client, or you surprised them too late. Trust was the thing you ran out of.'],
       debt: ['It works, and nobody can change it', 'They\'ll put it online anyway, because it works. The next team will ask who built this.']
     }[low];
+    FX.result(good);
     const rec = `DESIGN RECORD: ${C.name}\n${C.job}\nContext: ${C.facts.join('; ')}\n\n` + p.map((oi, i) => { const s = STEPS[i], o = s.o[oi]; return `${i + 1}. ${s.k}\n   Decision:   ${o.l}\n   Because:    ${o[c][1]}\n   Price:      ${o.price}\n   Change if:  ${o.flip}`; }).join('\n\n');
     if (!(G.run[c] >= pts)) { G.run[c] = pts; G.picks[c] = p; } G.cur = null; save();
     page(`<h2>${title}</h2><p class="sit">${text}</p>${bars(m)}<p class="result">${pts} of 24 points</p>
@@ -159,7 +160,7 @@ function show() {
     const play = $('.play', page); if (play) (EXERCISES[name.slice(4)] ? exercise : CHECKS[name] ? checkpoint : cases)(play, name);
     document.body.dataset.week = page.dataset.week || '';
     $$('.top a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + name));
-    rain(name === 'home');
+    rain(name === 'home'); FX.enter(page);
   }
   if (t?.matches('.q')) t.open = true;
   if (t && t !== page) t.scrollIntoView(); else if (changed) scrollTo(0, 0);
@@ -168,9 +169,9 @@ function show() {
 let from = null;                                          // the picture that was clicked grows into the page header
 document.addEventListener('click', e => { const a = e.target.closest('.part a'); from = a ? $('.shot img', a.closest('.part')) : null; }, true);
 function go() {
-  if (!find().page.hidden || !document.startViewTransition || calm) { show(); from = null; return; }
-  const pic = from; from = null; if (pic) pic.style.viewTransitionName = 'scene';
-  document.startViewTransition(() => { if (pic) pic.style.viewTransitionName = ''; show(); }).finished.catch(() => { });
+  const to = find().page, pic = from; from = null;
+  if (!to.hidden) { show(); return; }
+  FX.move(pages.find(p => !p.hidden), to, pic, show);
 }
 addEventListener('hashchange', go);
 
