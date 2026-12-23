@@ -56,7 +56,7 @@ After the course he must be able to architect or lead a PoC: scope it, choose wi
 ## The course site (`site/`)
 
 - `site/index.html` is **generated**. Never edit it by hand. Lessons come from the Markdown files; then run `cd site && npm install && npm run build`.
-- He wants a **cinematic cyberpunk look with an academic tone**, not a game: no points for show, ranks, characters or story.
+- He wants a **cinematic cyberpunk look with an academic tone**, in purple, magenta and blue (his choice), not a game: no points for show, ranks, characters or story.
 - `sims.js`: one experiment per lesson. `exercises.js`: the trade-off card and the two-part design exercise of each lesson, and the checkpoints. `poc.js`: the 12 decisions for three clients. `app.js`: progress, pages and light. `style.css`: the look. `img/`: scenes rendered with the scripts in `site/render/` (Blender's `bpy`).
 - **Exercises must stay honest.** Every option needs a real reason, the best one has a price, and part B should change the answer. Two options may both be best. Never write an option that nobody would choose.
 - **His progress** is saved in the published page's database, document `progress/main`: `call` (best points per exercise, 0 to 2 for each part), `check` (best of 6 per checkpoint), `run` (points of 24 per client), `picks` (his choices in each case study), `q` (hard questions he marked: 0 no, 1 partly, 2 yes). If you can read it, use it at the start of a session to find weak spots. `PROGRESS.md` stays the record of the sessions with you.

@@ -103,7 +103,7 @@ function checkpoint(el, id) {
 }
 
 // ---------- PoC case studies ----------
-const METER = { evidence: ['Evidence', '#35f0c0'], time: ['Time left', '#ffb03a'], trust: ['Trust', '#ff4a86'], debt: ['Clean design', '#8fb4ff'] };
+const METER = { evidence: ['Evidence', '#b77cff'], time: ['Time left', '#7f97ff'], trust: ['Trust', '#ff5cc8'], debt: ['Clean design', '#8fb4ff'] };
 function cases(el) {
   const ask = (s, c) => typeof s.q === 'string' ? s.q : s.q[c];
   const meters = (c, picks) => { const m = { evidence: 50, time: 50, trust: 50, debt: 50 }; picks.forEach((oi, i) => { const s = STEPS[i], o = s.o[oi]; m[s.m] += [-16, -3, 9][o[c][0]] * (s.m === 'debt' ? 1.6 : 1); for (const k in o.d || {}) m[k] += o.d[k]; }); for (const k in m) m[k] = Math.max(3, Math.min(100, Math.round(m[k]))); return m; };
