@@ -49,10 +49,17 @@ Day score out of 10 = points earned / points possible x 10, rounded.
 
 Any question scored 0 or 1 goes into the review queue in `PROGRESS.md`. Ask it again after 1 day, then 3, then 7, then 14. A 2 or 3 moves it to the next interval; a 0 or 1 sends it back to 1 day. Remove it after it passes at 14 days.
 
-## The course site
+## The goal
 
-- `site/index.html` is **generated** from the Markdown files. Never edit it by hand. Change the lesson, then run `cd site && npm install && npm run build`.
-- Simulations are in `site/sims.js`, one entry per day number.
-- Diagram colours have a meaning: `who` (blue) people and callers, `good` (green), `bad` (red), `ask` (yellow) decisions and risks, `data` (black) stored data. Copy the `classDef` lines from an existing diagram.
+After the course he must be able to architect or lead a PoC: scope it, choose with reasons, name the price of each choice, and say when it would be wrong. In every session, push for the last two: **"what does it cost?"** and **"when would you choose the other one?"** `PLAYBOOK.md` is the reference for scoping, leading and closing a PoC.
+
+## The game (`site/`)
+
+- `site/index.html` is **generated**. Never edit it by hand. Lessons come from the Markdown files; then run `cd site && npm install && npm run build`.
+- `sims.js`: one simulation per day. `missions.js`: Vera's briefing, the trade-off card and the two decisions of each day, and the three bosses. `pocrun.js`: the 12 decisions for three clients. `art.js`: pixel characters and the city. `app.js`: progress and rules. `style.css`: the look.
+- **Decisions must stay honest.** Every option needs a real reason, the best one has a price, and the second situation should change the answer. Two options may both be best. Never write an option that nobody would choose.
+- **His progress** is saved in the published page's database, document `progress/main`: `call` (best points per decision, 0 to 2 each), `boss`, `run` (points of 24 per client), `picks` (his choices in each PoC run), `q` (hard questions he marked: 0 no, 1 partly, 2 yes). If you can read it, use it at the start of a session to find weak spots. `PROGRESS.md` stays the record of the sessions with you.
+- The game shows options, a session with you doesn't. So ask the same decisions open, and change the situation yourself.
+- Diagram colours have a meaning: `who` people and callers, `good`, `bad`, `ask` decisions and risks, `data` stored data. Copy the `classDef` lines from an existing diagram.
 - A line with only a bold label, such as `**Python**`, right above a code block becomes its tab.
-- Notes and `PROGRESS.md` are not on the site, so no rebuild is needed after a normal session. If a lesson changed, rebuild, and republish the page if it is published as an artifact.
+- If a lesson or the game changes, rebuild, and update the published page if there is one.

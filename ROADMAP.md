@@ -40,6 +40,7 @@
 | 17 | [Observability, incidents, backups](lessons/day-17-observability-and-incidents.md) | GitLab deletes its database, 2017 | define an SLO and run an incident on paper |
 | 18 | [Scaling and reliability](lessons/day-18-scaling-and-reliability.md) | GitHub: 43 seconds, 24 hours | say what breaks first at 10x and what to do about it |
 | 19 | [AI products in production](lessons/day-19-ai-in-production.md) | Air Canada's chatbot, 2024 | turn an LLM demo into a product design |
+| | [The PoC playbook](PLAYBOOK.md) | | write a one-page PoC brief with a goal that can fail |
 | 20 | [**Final**](exams/final.md) | | design a system and defend it for 45 minutes |
 
 ## Fast lane

@@ -1,5 +1,7 @@
 # SWE Foundations: 4 weeks, theory first
 
+**The goal:** when you finish, you can design and lead a proof of concept (PoC), make sound engineering choices, and explain what each one costs and when it would be wrong.
+
 A 20-day program to understand how real software is designed, built and run, and **why** engineers make the choices they make. You don't write code here, but you read some: short, tested examples in Python, C#/.NET, SQL and React show how each idea looks in reality. The rest is diagrams, simulations, real failures and hard questions.
 
 **Time:** 2 to 2.5 hours a day, 5 days a week. Hard limit: 3 hours.
@@ -24,9 +26,16 @@ flowchart LR
     class W4 data
 ```
 
-## The visual version
+## Sector Zero: the course as a game
 
-Open [`site/index.html`](site/index.html) in your browser (download or clone the repo first; GitHub only shows its source). It has every lesson, plus **one simulation per lesson**: lose a payment's answer, freeze a page, release a bug, crash an AI job.
+Open [`site/index.html`](site/index.html) in your browser (download or clone the repo first; GitHub only shows its source). It's the whole course as a cyberpunk game:
+
+- **16 missions.** Each has a simulation, the lesson, a real case and code to read. It ends with *your call*: an engineering decision, then a change in the situation that may turn the right answer into the wrong one.
+- **3 bosses** that test each week.
+- **A deck** of trade-off cards: what a choice gives you, what it costs, when it's wrong.
+- **The PoC run.** You lead a PoC for three different clients. The twelve questions are the same, the right answers are not. You leave with a written design record.
+
+Read the [PoC playbook](PLAYBOOK.md) before the PoC run.
 
 ## Start here
 
@@ -40,9 +49,10 @@ At the end of each session Claude updates `PROGRESS.md` and commits it. That fil
 |---|---|
 | [ROADMAP.md](ROADMAP.md) | The 20 days, what each one proves, and a fast lane |
 | [PROGRESS.md](PROGRESS.md) | Scores, weak spots, what to review and when |
+| [PLAYBOOK.md](PLAYBOOK.md) | How to scope, build, lead and close a PoC |
 | [CHOICES.md](CHOICES.md) | One-page cheat sheet: "when do I pick what?" |
 | [CASES.md](CASES.md) | All the real cases, with their original sources |
-| `site/` | The visual course, generated from the lessons |
+| `site/` | The game, generated from the lessons |
 | `lessons/` | 16 lessons |
 | `exams/` | 3 weekly exams and the final |
 | `exams/rubrics/` | Marking guides. Don't open these before the exam |
