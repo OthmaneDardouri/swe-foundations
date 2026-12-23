@@ -23,6 +23,8 @@ sequenceDiagram
     B->>B: Draw the chart
 ```
 
+*Figure 1.1: One request, from a click to the chart, and back.*
+
 | Step | Job | Everyday comparison |
 |---|---|---|
 | **DNS** | turns a name into an address | the phone book |
@@ -56,6 +58,8 @@ flowchart LR
     class N ask
 ```
 
+*Figure 1.2: Rough time for one operation. Each step to the right is hundreds of times slower.*
+
 One trip across an ocean costs about as much as a million memory reads. That's why chatty designs (50 small requests instead of 1) feel slow even on fast servers.
 
 **Stateless servers.** HTTP doesn't remember you: each request must carry who you are. If the app server also keeps nothing important in its own memory, any server can answer any request, so you can add servers or lose one safely. State goes to the database.
@@ -82,6 +86,8 @@ flowchart TB
     class B,C,D,E,F,G bad
     class A,X ask
 ```
+
+*Figure 1.3: How one maintenance command removed Facebook from the internet.*
 
 **Why it matters**
 - Withdrawing an unhealthy DNS server is a *good* rule when one site fails. When every site looks unhealthy at once, the same rule removes everything. Safety mechanisms need a case for "everybody is failing".

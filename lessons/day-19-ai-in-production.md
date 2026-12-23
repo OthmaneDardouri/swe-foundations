@@ -35,6 +35,8 @@ flowchart TB
     style DEMO fill:none,stroke:#8a93a6
 ```
 
+*Figure 19.1: The demo is one box in the product.*
+
 **Treat the LLM as a brilliant, slow, expensive contractor who is sometimes confidently wrong.** Everything around it exists because of one of those words.
 
 ## 2. Which old lesson solves which new problem?
@@ -80,6 +82,8 @@ stateDiagram-v2
     class Checking,Running ask
 ```
 
+*Figure 19.2: The life of a job. Every change of state is saved.*
+
 Each change of state is saved. The worker can crash at any point and another continues. "Edited" is gold: every correction is a labelled example for your evaluation set.
 
 > **Stop and predict.** The worker crashes *after* the LLM answered but *before* saving. What happens on retry?
@@ -101,6 +105,8 @@ flowchart LR
     class G,X bad
     class D ask
 ```
+
+*Figure 19.3: A new prompt goes through the same gates as new code.*
 
 - Keep a **held-out** set. If you tune the prompt on the same cases you report, you're overfitting, exactly as with a model.
 - If an LLM is the judge, first measure its agreement with human experts, and measure how often humans agree with *each other*. The judge can't be better than that.
@@ -133,6 +139,8 @@ flowchart TB
     class E,F,G good
     class A,B,C,D bad
 ```
+
+*Figure 19.4: Two sources of truth, and three ways to avoid the conflict.*
 
 **Why it matters**
 - It's a small sum and a small-claims decision, not a rule for every country. But the message travelled: *"the AI said it" is not a defence*.

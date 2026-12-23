@@ -28,6 +28,8 @@ erDiagram
     }
 ```
 
+*Figure 3.1: The LineSense data model. A line ending in three prongs means 'many'.*
+
 - **Primary key (PK):** the unique identity of a row.
 - **Foreign key (FK):** a pointer to another row. The database refuses a pointer to nothing.
 - **Constraint:** a rule the database enforces for every program, forever.
@@ -62,6 +64,8 @@ flowchart LR
     style BAD fill:none,stroke:#8a93a6
     style GOOD fill:none,stroke:#8a93a6
 ```
+
+*Figure 3.2: Normalisation: the location is stored once, and readings point to it.*
 
 If the machine moves, the bad version needs a million updates, and any mistake leaves two truths. **Normalise by default.** Denormalise (copy on purpose) only for a measured speed problem, and decide who keeps the copies in sync.
 
@@ -112,6 +116,8 @@ flowchart LR
     class A,B ask
     class F data
 ```
+
+*Figure 3.3: A type chosen years earlier becomes an outage.*
 
 **Why it matters**
 - They found the cause within minutes. The *change* took hours, because of the table's size. Data decisions get more expensive every day.

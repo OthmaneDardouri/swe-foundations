@@ -17,6 +17,8 @@ flowchart LR
     class I data
 ```
 
+*Figure 2.1: An API separates what the client may rely on from what it must never know.*
+
 An API is a promise. Everything the client can see is part of it, **including what you never meant to promise**. If you return a list in a certain order for a year, somebody now depends on that order.
 
 ## 2. REST in one table
@@ -54,6 +56,8 @@ flowchart TB
     class B,B1 ask
 ```
 
+*Figure 2.2: Status codes say who has to act: nobody, the client or the server.*
+
 Returning 200 with "error" in the body breaks this. Monitoring, caches and retry logic all think it worked.
 
 ## 3. Principles and their reasons
@@ -81,6 +85,8 @@ sequenceDiagram
     S->>P: Charge 100, key = abc (retry)
     P-->>S: Saved result for abc, no second charge
 ```
+
+*Figure 2.3: A retry with an idempotency key. The answer is lost, the customer is charged once.*
 
 `POST` is not safe to repeat. Stripe lets the client send a unique **idempotency key**. The server saves the first result under that key and returns the same result on every retry. If the same key arrives with different parameters, it returns an error, because that is surely a client bug.
 

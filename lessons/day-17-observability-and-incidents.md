@@ -15,6 +15,8 @@ flowchart LR
     class L data
 ```
 
+*Figure 17.1: Three kinds of evidence, and the question each one answers.*
+
 A trace of one slow request:
 
 ```mermaid
@@ -32,6 +34,8 @@ gantt
     section App again
     build answer     :1250, 1300
 ```
+
+*Figure 17.2: A trace of one slow request. The cause is visible at once.*
 
 No guessing: the AI summary is the problem.
 
@@ -66,6 +70,8 @@ flowchart TB
     class B ask
 ```
 
+*Figure 17.3: The error budget turns an argument into a number.*
+
 **Why not 100%?** Each extra nine costs far more than the last, and the user's own Wi-Fi is worse than that anyway. The budget turns "developers want speed, operations want calm" from a fight into a number.
 
 **Alerts:** wake someone only when a user is affected *and* a human must act now. Everything else is a ticket or a chart. An alert people ignore is worse than none: remember Knight's 97 emails.
@@ -82,6 +88,8 @@ flowchart LR
     class E,F good
     class C bad
 ```
+
+*Figure 17.4: The order matters: stop the damage before you look for the cause.*
 
 **Mitigate before you diagnose.** Users don't need to know why. If something was released 10 minutes ago, roll it back first and study it later.
 

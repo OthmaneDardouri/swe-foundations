@@ -1,7 +1,7 @@
 // One small simulation per lesson. Each entry describes its state, its controls and how to draw it.
 // Controls: seg (choose one), range (slider), btn (do something). mount() below turns them into a page section.
 const n0 = x => Math.round(x).toLocaleString('en');
-const bar = (label, pct, value, color = 'var(--ink)') => `<span>${label}</span><i style="width:${Math.min(100, pct)}%;background:${color}"></i><b>${value}</b>`;
+const bar = (label, pct, value, color = 'var(--ink)') => `<span>${label}</span><i style="width:${Math.min(100, pct)}%;background:${color};color:${color}"></i><b>${value}</b>`;
 const bars = rows => `<div class="bars">${rows.join('')}</div>`;
 const hop = (name, note, cls = '') => `<div class="hop ${cls}">${name}<small>${note}</small></div>`;
 const say = t => `<p class="say">${t}</p>`;
@@ -201,7 +201,7 @@ function mount(el, sim) {
     alive: () => live, clear: () => { T.forEach(clearTimeout); T.clear(); }, draw,
     later: (f, ms) => { const t = setTimeout(() => { T.delete(t); if (live) f(); }, ms); T.add(t); }
   };
-  el.innerHTML = `<div class="wrap"><h2>${sim.title}</h2><p>${sim.intro}</p>${sim.c.length ? `<div class="ctl">${sim.c.map((c, i) =>
+  el.innerHTML = `<div class="wrap"><h2>Experiment: ${sim.title[0].toLowerCase() + sim.title.slice(1)}</h2><p>${sim.intro}</p>${sim.c.length ? `<div class="ctl">${sim.c.map((c, i) =>
     c.t === 'seg' ? `<fieldset><legend>${c.l}</legend><div class="seg">${c.o.map(([v, l]) => `<button data-k="${c.k}" data-v="${v}">${l}</button>`).join('')}</div></fieldset>`
       : c.t === 'range' ? `<div><label for="r-${c.k}">${c.l}: <output></output></label><input type="range" id="r-${c.k}" data-r="${i}" min="${c.min}" max="${c.max}" step="${c.step || 1}" value="${s[c.k]}"></div>`
         : `<button class="go" data-b="${i}">${c.l}</button>`).join('')}</div>` : ''}<div class="stage"></div></div>`;

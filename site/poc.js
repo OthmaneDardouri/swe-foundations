@@ -1,4 +1,4 @@
-// The PoC run: the same 12 decisions for three clients. The best answer depends on the client.
+// PoC case studies: the same 12 decisions for three clients. The best answer depends on the client.
 const CLIENTS = {
   quill: { name: 'Quill', job: 'An AI that checks technical manuals against writing rules', facts: ['6 weeks, 2 developers', '5 technical writers will test it', 'The manuals are confidential', 'Worst mistake: a safety sentence changes its meaning'] },
   forge: { name: 'Forge 9', job: 'Alerts when packaging machines overheat', facts: ['8 weeks, 2 developers', '40 machines, one reading per second each', 'The factory network drops for minutes', 'Worst mistake: an alert that never arrives'] },

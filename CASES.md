@@ -34,4 +34,6 @@ flowchart LR
     class B,C,D ask
 ```
 
+*Figure C.1: Five questions to ask of any postmortem.*
+
 The trigger is usually small: a typo, a config change, a full column. The interesting part is what was already wrong before it.

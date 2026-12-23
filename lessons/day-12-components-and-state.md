@@ -17,6 +17,8 @@ flowchart LR
     class S data
 ```
 
+*Figure 12.1: State goes in, the screen comes out, and events change the state.*
+
 **Old way (imperative):** on each click, find the elements and change them one by one. "Lower the counter, remove the row, grey out the button." Forget one, and the screen lies.
 
 **React's way (declarative):** you describe how the screen looks *for any state*. When the state changes, React works out what to update. You never say "change the counter". The counter **is** the number of open alerts.
@@ -39,6 +41,8 @@ flowchart TB
     class C1,C2 who
     class P data
 ```
+
+*Figure 12.2: Data flows down as props, and events flow up.*
 
 - A **component** is a piece of UI with its own look and behaviour, like a function that returns UI.
 - **Props** are its inputs, given by the parent. It can't change them.
@@ -88,6 +92,8 @@ sequenceDiagram
     end
 ```
 
+*Figure 12.3: An optimistic update, with its way back.*
+
 It feels instant. Use it when success is very likely and undo is easy ("mark as read"). Don't use it for "stop the machine" or a payment: showing something as done when it isn't can be dangerous.
 
 ## 5. Real case: Facebook's ghost messages, around 2014
@@ -120,6 +126,8 @@ flowchart LR
     style BEFORE fill:none,stroke:#8a93a6
     style AFTER fill:none,stroke:#8a93a6
 ```
+
+*Figure 12.4: Updates in every direction, compared with updates in one direction.*
 
 Reading a message in one place had to update the others, in the right order. Each fix handled one path, and each new feature added another path. So they changed the *structure*: every change is an **action**, goes through one place, updates the **store**, and all views read from it. They called it Flux; it inspired Redux and much of today's practice.
 

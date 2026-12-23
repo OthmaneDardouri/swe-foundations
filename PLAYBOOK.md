@@ -21,6 +21,8 @@ flowchart LR
     class R ask
 ```
 
+*Figure P.1: Three stages, each with its own question and its own way out.*
+
 | | Answers | You may skip | You may never skip |
 |---|---|---|---|
 | **PoC** | is the riskiest part possible? | nice screens, scale, most features | real data, honest measurement, basic security |
@@ -63,6 +65,8 @@ flowchart TB
     class B,C ask
 ```
 
+*Figure P.2: Which assumption to test first.*
+
 Login screens feel like progress, because they always work. If the idea dies in week 1, that's a success: you saved five weeks.
 
 **What to fake.** Fake everything that isn't the question. **Never fake the thing you're testing.** For an AI that reads real documents, invented documents prove nothing. For a ticket shop that must survive a crowd, simulated buyers are the *only* honest way.
@@ -103,6 +107,8 @@ flowchart LR
     class CORE ask
     class DB,EXT data
 ```
+
+*Figure P.3: A default shape for a PoC.*
 
 **Why this shape?** It's fast to build, one person can hold it in their head, and each part can be replaced later. Leave it only for a *reason you can say in one sentence*:
 
@@ -161,6 +167,8 @@ flowchart TB
     class S bad
     class G,L,Q ask
 ```
+
+*Figure P.4: From results to a recommendation.*
 
 **The gap list, from PoC to something people rely on.** Each line is a day of this course:
 

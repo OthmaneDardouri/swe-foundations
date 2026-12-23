@@ -30,6 +30,8 @@ flowchart LR
     class C,P,R data
 ```
 
+*Figure 18.1: A scaled system. Each box answers a problem that somebody measured.*
+
 Don't draw this on day one. **Each box is the answer to a measured problem**, and each brings a new way to fail.
 
 | Order | Try | Because |
@@ -58,6 +60,8 @@ flowchart LR
     class C ask
     class D data
 ```
+
+*Figure 18.2: Reading through a cache.*
 
 A cache is a **second copy of the truth that is allowed to be wrong for a while**. Decide how long "a while" is for each piece of data.
 
@@ -92,6 +96,8 @@ stateDiagram-v2
     class Open bad
     class HalfOpen ask
 ```
+
+*Figure 18.3: A circuit breaker: after too many failures, stop calling for a while.*
 
 This is a **circuit breaker**, like the one in your home. Use it together with:
 
@@ -130,6 +136,8 @@ flowchart TB
     class A,E,X,Z bad
     class B,C,D,F ask
 ```
+
+*Figure 18.4: 43 seconds without a connection lead to a day of repair.*
 
 This is **CAP on a real night**. During the partition the system chose availability. Then the two sides had different histories (**split brain**), and merging them took a day. One of the busiest clusters had just 954 such writes in the affected window.
 

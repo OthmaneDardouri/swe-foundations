@@ -36,6 +36,8 @@ flowchart TB
     style MS fill:none,stroke:#8a93a6
 ```
 
+*Figure 8.1: Three shapes for the same product.*
+
 The usual mistake is to think the choice is between the first and the third. The middle one is often right.
 
 **Borders and deployment are separate decisions.** Good borders come from day 6. Microservices don't give you good borders. They make bad ones very expensive.
@@ -66,6 +68,8 @@ flowchart TB
     class A,B ask
 ```
 
+*Figure 8.2: Two good reasons to split a system. Without them, don't.*
+
 The strongest reason is about **people**: 200 engineers can't release one program together. This is related to **Conway's law**: systems tend to copy the communication structure of the organisation that builds them.
 
 A technical reason you know: model inference on GPUs. It scales differently, costs differently and is released differently from a web API. Splitting out that *one* part is sensible.
@@ -95,6 +99,8 @@ flowchart LR
     style ASYNC fill:none,stroke:#8a93a6
 ```
 
+*Figure 8.3: Asking and waiting, compared with announcing and moving on.*
+
 - **Synchronous** is easy to follow. But if Users is down, Alerts is down. Chains multiply: five services in a row, each up 99.9% of the time, give about 99.5% together.
 - **Asynchronous** separates them in time: Reports can be down and catch up later. The cost is that the data is briefly out of date, messages can arrive twice, and the flow is hard to see.
 
@@ -118,6 +124,8 @@ flowchart LR
     class B good
     class P,S ask
 ```
+
+*Figure 8.4: Segment's path: each step solved a real problem and created the next.*
 
 - Each service used shared libraries. Updating one meant testing and releasing over 140 services, so they didn't, and versions drifted apart.
 - Several engineers spent most of their time just keeping the system alive.

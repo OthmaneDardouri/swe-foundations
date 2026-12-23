@@ -26,16 +26,16 @@ flowchart LR
     class W4 data
 ```
 
-## Sector Zero: the course as a game
+## The course site
 
-Open [`site/index.html`](site/index.html) in your browser (download or clone the repo first; GitHub only shows its source). It's the whole course as a cyberpunk game:
+Open [`site/index.html`](site/index.html) in your browser (download or clone the repo first; GitHub only shows its source). It contains the whole course:
 
-- **16 missions.** Each has a simulation, the lesson, a real case and code to read. It ends with *your call*: an engineering decision, then a change in the situation that may turn the right answer into the wrong one.
-- **3 bosses** that test each week.
-- **A deck** of trade-off cards: what a choice gives you, what it costs, when it's wrong.
-- **The PoC run.** You lead a PoC for three different clients. The twelve questions are the same, the right answers are not. You leave with a written design record.
+- **16 lessons.** Each has an experiment to try, numbered figures, a real case with its source, code to read, and a *design exercise*: a decision, then one condition changes and you decide again.
+- **3 checkpoints**, one for each of the first three weeks.
+- **Trade-offs:** one card per lesson with what a choice gives, what it costs, and when it's wrong.
+- **PoC case studies.** You lead a PoC for three different clients. The twelve decisions are the same, the best answers are not. You leave with a written design record.
 
-Read the [PoC playbook](PLAYBOOK.md) before the PoC run.
+Read the [PoC playbook](PLAYBOOK.md) before the case studies.
 
 ## Start here
 
@@ -52,7 +52,7 @@ At the end of each session Claude updates `PROGRESS.md` and commits it. That fil
 | [PLAYBOOK.md](PLAYBOOK.md) | How to scope, build, lead and close a PoC |
 | [CHOICES.md](CHOICES.md) | One-page cheat sheet: "when do I pick what?" |
 | [CASES.md](CASES.md) | All the real cases, with their original sources |
-| `site/` | The game, generated from the lessons |
+| `site/` | The course site, generated from the lessons |
 | `lessons/` | 16 lessons |
 | `exams/` | 3 weekly exams and the final |
 | `exams/rubrics/` | Marking guides. Don't open these before the exam |

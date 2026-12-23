@@ -42,6 +42,8 @@ flowchart LR
     style OUT2 fill:none,stroke:#8a93a6
 ```
 
+*Figure 7.1: Ports and adapters. Every arrow points towards the business rules.*
+
 **Follow the arrows.** A dotted arrow means "implements". The core knows no database and no email. It defines a **port**: "I need something that can save an alert". The outside provides an **adapter** that fits. This is *hexagonal architecture*, or *ports and adapters*. Think of a wall socket: the house defines the shape, any appliance can plug in.
 
 ## 2. SOLID, one example each
@@ -78,6 +80,8 @@ flowchart LR
     style AFTER fill:none,stroke:#8a93a6
 ```
 
+*Figure 7.2: Dependency inversion: the detail now depends on the rules.*
+
 **Dependency injection** is just the mechanism: instead of building its own database connection, the core *receives* it from outside. A test can then hand it a fake.
 
 ## 3. The price
@@ -96,6 +100,8 @@ flowchart TB
     class Y,Y2 good
     class N,Q ask
 ```
+
+*Figure 7.3: When a port is worth its price.*
 
 **The leak test.** A port called `run_sql_query` isn't a port. It has PostgreSQL's shape. `find_open_alerts(machine)` speaks the language of the business.
 
@@ -123,6 +129,8 @@ flowchart LR
     class O bad
     class N data
 ```
+
+*Figure 7.4: Only the adapter changes. The business logic doesn't notice.*
 
 **Why it matters**
 - They used it because change was **certain**, not because it's elegant.

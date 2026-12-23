@@ -19,6 +19,8 @@ flowchart TB
     class D,K,R,T,V,W data
 ```
 
+*Figure 4.1: Start from how the data is read, then choose the kind of database.*
+
 You know vector databases from RAG. Same logic: it exists because "find similar" is an access pattern a normal index can't serve.
 
 **The core difference.** In a relational database you model the *facts*, then ask any question. In most NoSQL databases you model the *questions*, and new questions may need a new copy of the data.
@@ -44,6 +46,8 @@ flowchart LR
     style EMBED fill:none,stroke:#8a93a6
     style REF fill:none,stroke:#8a93a6
 ```
+
+*Figure 4.2: Embedding keeps everything in one document. Buckets stop it from growing forever.*
 
 | Embed when | Reference when |
 |---|---|
@@ -71,6 +75,8 @@ sequenceDiagram
     P->>R: (a moment later) alert 7 closed
 ```
 
+*Figure 4.3: A replica that is a moment behind shows an alert that was already closed.*
+
 - **Strong consistency:** every read sees the latest write. Slower, and sometimes unavailable.
 - **Eventual consistency:** copies agree after a while. Faster, more available, sometimes stale.
 
@@ -96,6 +102,8 @@ flowchart LR
     class N,S bad
     class P ask
 ```
+
+*Figure 4.4: A hot partition: one popular channel slows down its neighbours.*
 
 That is a **hot partition**. They moved to ScyllaDB, but also put a small service in front that merges identical requests: if 1,000 people ask for the same row at once, the database is asked **once**. After the move they ran 72 nodes instead of 177, and slow reads of old messages went from 40-125 ms to about 15 ms (p99).
 

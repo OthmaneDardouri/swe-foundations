@@ -29,6 +29,8 @@ flowchart LR
     style GOOD fill:none,stroke:#8a93a6
 ```
 
+*Figure 6.1: The same four concerns, tangled and separated.*
+
 - **Coupling:** how much one part must know about another. Test: "if I change this, what else must change?"
 - **Cohesion:** how much the things inside one part belong together. Test: "do they change for the same reason?"
 
@@ -58,6 +60,8 @@ flowchart TB
     class K,M good
     class Q,R ask
 ```
+
+*Figure 6.2: Merge code that represents the same knowledge, not code that looks alike.*
 
 > **Stop and predict.** "Max 50 characters" is used for machine names and for customer names. One shared rule or two?
 >
@@ -91,6 +95,8 @@ flowchart TB
     class D,E,F,G,H bad
     class A,B,C ask
 ```
+
+*Figure 6.3: A hidden assumption travels from Ariane 4 to Ariane 5.*
 
 Two painful details from the inquiry report. The function that failed **had no purpose after lift-off** on Ariane 5; it kept running because of an Ariane 4 requirement. And the engineers had chosen on purpose to leave that variable unprotected, believing it was physically limited, which was true for *Ariane 4*.
 

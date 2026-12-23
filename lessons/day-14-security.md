@@ -34,6 +34,8 @@ flowchart LR
     style T fill:none,stroke:#8a93a6
 ```
 
+*Figure 14.1: Everything that crosses the boundary is checked on your side.*
+
 Draw a line where control changes hands. **Everything that crosses it is checked, on your side.** The browser belongs to the user, so nothing it says can be trusted.
 
 ## 2. Two questions that are always mixed up
@@ -62,6 +64,8 @@ flowchart LR
     class A,B ask
     class N data
 ```
+
+*Figure 14.2: Two different checks. The second one is the one that gets forgotten.*
 
 **Session or token?**
 
@@ -118,6 +122,8 @@ flowchart LR
     class E bad
     class A,B,C ask
 ```
+
+*Figure 14.3: The Capital One breach as a chain. Any broken link stops it.*
 
 Now put a control on each arrow:
 

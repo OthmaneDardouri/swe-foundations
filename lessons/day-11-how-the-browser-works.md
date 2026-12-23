@@ -17,6 +17,8 @@ flowchart LR
     class C ask
 ```
 
+*Figure 11.1: Three languages, three responsibilities.*
+
 **TypeScript** is JavaScript with types: mistakes like "this can be empty" are found before running. Browsers don't run it directly; it's converted to JavaScript.
 
 **Why three and not one?** Separation of concerns, from day 6. Content, look and behaviour change for different reasons.
@@ -39,6 +41,8 @@ flowchart LR
     class K,P good
     class A,C data
 ```
+
+*Figure 11.2: From text to pixels. A change to the layout repeats every later step.*
 
 The **DOM** is the live tree of the page. JavaScript changes the tree and the browser redraws. HTML is the recipe, the DOM is the dish, and you can still add salt.
 
@@ -66,6 +70,8 @@ flowchart LR
     class M ask
     style Q fill:none,stroke:#8a93a6
 ```
+
+*Figure 11.3: The event loop: one worker takes one task at a time.*
 
 This is the **event loop**. Picture one waiter in a restaurant. He doesn't stand in the kitchen while your food cooks: he passes the order and serves others. That's **asynchronous** work, and it's how one thread handles many requests.
 
@@ -107,6 +113,8 @@ flowchart LR
     style IMG fill:none,stroke:#8a93a6
     style JS fill:none,stroke:#8a93a6
 ```
+
+*Figure 11.4: The same 32 KB cost very different amounts of work.*
 
 **Why it matters**
 - Their users are *everyone*, including people with old phones who need a benefit or a permit. The right choice depends on **who your users are**. For an internal tool on new laptops, it might be a waste.

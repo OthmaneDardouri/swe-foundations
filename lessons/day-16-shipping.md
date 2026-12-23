@@ -21,6 +21,8 @@ flowchart LR
     class C data
 ```
 
+*Figure 16.1: One image moves through the stages, and reaches more users only while it stays healthy.*
+
 - **CI, continuous integration:** everyone merges small changes often, and each is checked automatically.
 - **CD, continuous delivery:** the main branch can be released at any moment, by a repeatable automatic process.
 
@@ -54,6 +56,8 @@ flowchart LR
     style VM fill:none,stroke:#8a93a6
     style CT fill:none,stroke:#8a93a6
 ```
+
+*Figure 16.2: Virtual machines each carry an operating system. Containers share one.*
 
 A **container** packs the app with everything it needs, and shares the operating system's kernel. It starts in seconds. Like a shipping container: the crane doesn't care what's inside.
 
@@ -107,6 +111,8 @@ flowchart TB
     class E,F,G,J bad
     class A,B,C ask
 ```
+
+*Figure 16.3: How a forgotten server and a reused switch cost over 460 million dollars.*
 
 **Why it matters: each step has a boring fix**
 

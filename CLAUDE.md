@@ -53,13 +53,15 @@ Any question scored 0 or 1 goes into the review queue in `PROGRESS.md`. Ask it a
 
 After the course he must be able to architect or lead a PoC: scope it, choose with reasons, name the price of each choice, and say when it would be wrong. In every session, push for the last two: **"what does it cost?"** and **"when would you choose the other one?"** `PLAYBOOK.md` is the reference for scoping, leading and closing a PoC.
 
-## The game (`site/`)
+## The course site (`site/`)
 
 - `site/index.html` is **generated**. Never edit it by hand. Lessons come from the Markdown files; then run `cd site && npm install && npm run build`.
-- `sims.js`: one simulation per day. `missions.js`: Vera's briefing, the trade-off card and the two decisions of each day, and the three bosses. `pocrun.js`: the 12 decisions for three clients. `art.js`: pixel characters and the city. `app.js`: progress and rules. `style.css`: the look.
-- **Decisions must stay honest.** Every option needs a real reason, the best one has a price, and the second situation should change the answer. Two options may both be best. Never write an option that nobody would choose.
-- **His progress** is saved in the published page's database, document `progress/main`: `call` (best points per decision, 0 to 2 each), `boss`, `run` (points of 24 per client), `picks` (his choices in each PoC run), `q` (hard questions he marked: 0 no, 1 partly, 2 yes). If you can read it, use it at the start of a session to find weak spots. `PROGRESS.md` stays the record of the sessions with you.
-- The game shows options, a session with you doesn't. So ask the same decisions open, and change the situation yourself.
+- He wants a **cinematic cyberpunk look with an academic tone**, not a game: no points for show, ranks, characters or story.
+- `sims.js`: one experiment per lesson. `exercises.js`: the trade-off card and the two-part design exercise of each lesson, and the checkpoints. `poc.js`: the 12 decisions for three clients. `app.js`: progress, pages and light. `style.css`: the look. `img/`: scenes rendered with the scripts in `site/render/` (Blender's `bpy`).
+- **Exercises must stay honest.** Every option needs a real reason, the best one has a price, and part B should change the answer. Two options may both be best. Never write an option that nobody would choose.
+- **His progress** is saved in the published page's database, document `progress/main`: `call` (best points per exercise, 0 to 2 for each part), `check` (best of 6 per checkpoint), `run` (points of 24 per client), `picks` (his choices in each case study), `q` (hard questions he marked: 0 no, 1 partly, 2 yes). If you can read it, use it at the start of a session to find weak spots. `PROGRESS.md` stays the record of the sessions with you.
+- The site shows options, a session with you doesn't. So ask the same decisions open, and change the condition yourself.
+- Every diagram has a caption right below it: `*Figure 3.2: One sentence that says what to see.*`
 - Diagram colours have a meaning: `who` people and callers, `good`, `bad`, `ask` decisions and risks, `data` stored data. Copy the `classDef` lines from an existing diagram.
 - A line with only a bold label, such as `**Python**`, right above a code block becomes its tab.
-- If a lesson or the game changes, rebuild, and update the published page if there is one.
+- If a lesson or the site changes, rebuild, and update the published page if there is one.

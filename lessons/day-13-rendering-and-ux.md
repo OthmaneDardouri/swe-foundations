@@ -30,6 +30,8 @@ flowchart LR
     style SSG fill:none,stroke:#8a93a6
 ```
 
+*Figure 13.1: Three places to build a page, compared with three ways to eat.*
+
 | | CSR | SSR | SSG |
 |---|---|---|---|
 | First view | slow | fast | fastest |
@@ -53,6 +55,8 @@ flowchart LR
     classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
     class C,I,L who
 ```
+
+*Figure 13.2: The three Core Web Vitals, and what counts as good.*
 
 Judged at the 75th percentile of real users, not on your laptop.
 
@@ -85,6 +89,8 @@ stateDiagram-v2
     class Error bad
     class Partial,Stale ask
 ```
+
+*Figure 13.3: The states of one screen. Most designs show only 'Data'.*
 
 | State | Bad | Good |
 |---|---|---|
@@ -120,6 +126,8 @@ flowchart LR
     class A,B bad
     class C,D,E ask
 ```
+
+*Figure 13.4: Slow pages remove their own victims from the statistics.*
 
 **Why it matters**
 - The people hurt most don't appear in your data, since they left before it was recorded. You know this as **survivorship bias**.

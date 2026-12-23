@@ -21,6 +21,8 @@ flowchart TB
     class S data
 ```
 
+*Figure 9.1: More realism costs more time per test, so you want fewer tests at the top.*
+
 The higher you go, the more confidence per test, and the more time, cost and random failures. The shape follows from the economics, not from tradition.
 
 **What tests are really for.** Not to prove there are no bugs. They let you **change** code safely and tell you quickly when a promise is broken.
@@ -45,6 +47,8 @@ flowchart LR
     class B,D,E ask
 ```
 
+*Figure 9.2: The interesting values sit at the edges of the rule.*
+
 The value of writing this isn't only the test. It forces the question "what *should* happen at exactly 80?", which nobody had asked.
 
 ## 3. Fakes, and the gap they leave
@@ -61,6 +65,8 @@ flowchart LR
     class F,T good
     class P,R bad
 ```
+
+*Figure 9.3: The fake says yes where the real service says no.*
 
 Close the gap with a few **contract tests** that check both sides against the same agreement, and with integration tests against the real thing.
 
@@ -80,6 +86,8 @@ flowchart LR
     classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
     class A,B,C,D,E,F good
 ```
+
+*Figure 9.4: Layers of protection. Trouble gets through only when all the holes line up.*
 
 Each layer has holes. Trouble gets through only when the holes line up.
 
@@ -105,6 +113,8 @@ flowchart TB
     class C,D,E bad
     class A,B,T,V ask
 ```
+
+*Figure 9.5: The validator and the running code disagreed about one field.*
 
 **Why it matters**
 - The validator and the real code **disagreed about reality**. That is exactly the fake-vs-real gap from section 3.
