@@ -19,6 +19,14 @@ flowchart LR
         I2 --> B2["Reports<br/>all report rules here"]
     end
     BAD ~~~ GOOD
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    class I2 who
+    class A2,B2 good
+    class A1,B1,C1,D1 bad
+    style BAD fill:none,stroke:#8a93a6
+    style GOOD fill:none,stroke:#8a93a6
 ```
 
 - **Coupling:** how much one part must know about another. Test: "if I change this, what else must change?"
@@ -45,6 +53,10 @@ flowchart TB
     Q{"Two pieces of code<br/>look the same"} --> R{"Would they always<br/>change together?"}
     R -->|yes| M["Same knowledge:<br/>merge them"]
     R -->|no| K["Coincidence:<br/>leave them apart"]
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class K,M good
+    class Q,R ask
 ```
 
 > **Stop and predict.** "Max 50 characters" is used for machine names and for customer names. One shared rule or two?
@@ -74,6 +86,10 @@ flowchart TB
     E --> F["The backup runs the same software:<br/>it fails the same way"]
     F --> G["Rocket gets diagnostic data<br/>and reads it as flight data"]
     G --> H["Full nozzle deflection, break-up"]
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class D,E,F,G,H bad
+    class A,B,C ask
 ```
 
 Two painful details from the inquiry report. The function that failed **had no purpose after lift-off** on Ariane 5; it kept running because of an Ariane 4 requirement. And the engineers had chosen on purpose to leave that variable unprotected, believing it was physically limited, which was true for *Ariane 4*.
@@ -84,11 +100,51 @@ Two painful details from the inquiry report. The function that failed **had no p
 - Realistic tests with Ariane 5's own trajectory would have shown it on the ground.
 - Unneeded code isn't harmless. It can still fail.
 
-## 5. Look at it live
+## 5. In real code
+
+The same feature twice. Look at *who knows what*.
+
+**Python: before**
+
+```python
+# reports.py
+def weekly_summary(db, machine_id):
+    rows = db.execute(
+        "SELECT id FROM alert WHERE machine_id = ? AND status IN ('new', 'seen')",
+        (machine_id,),
+    ).fetchall()
+    return f"{len(rows)} open alerts"
+```
+
+**Python: after**
+
+```python
+# alerts.py: the only file that knows the table, and what "open" means
+class Alerts:
+    def __init__(self, db):
+        self._db = db                       # the underscore says: private
+
+    def count_open(self, machine_id: int) -> int:
+        return self._db.execute(
+            "SELECT count(*) FROM alert WHERE machine_id = ? AND status IN ('new', 'seen')",
+            (machine_id,),
+        ).fetchone()[0]
+
+# reports.py: knows only one question it can ask
+def weekly_summary(alerts: Alerts, machine_id: int) -> str:
+    return f"{alerts.count_open(machine_id)} open alerts"
+```
+
+**What to notice**
+- Tomorrow someone adds a status `'snoozed'` that also counts as open. Before: search the whole codebase for that list and hope. After: change one line.
+- The "after" version is *longer*. Good design often is. You pay a few lines now to keep later changes small.
+- `count_open` is a small surface hiding a decision. That's information hiding in one method.
+
+## 6. Look at it live
 
 Open a public project, for example [FastAPI's repository](https://github.com/fastapi/fastapi), and look only at the folder names. What does each one know about? Then open a merged pull request and count the changed files. One idea, many files? That's coupling you can see.
 
-## 6. Hard questions
+## 7. Hard questions
 
 <details><summary>1. Reports reads the Alerts table directly because "it's faster to build". When is that acceptable?</summary>
 

@@ -9,6 +9,12 @@ flowchart LR
     C["Client<br/>dashboard, machine, partner"] -->|"REQUEST<br/>verb + address + data"| API{{"The contract"}}
     API -->|"RESPONSE<br/>status + data"| C
     API --- I["Inside: database, rules, language<br/>the client must never need to know"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class C who
+    class API ask
+    class I data
 ```
 
 An API is a promise. Everything the client can see is part of it, **including what you never meant to promise**. If you return a list in a certain order for a year, somebody now depends on that order.
@@ -40,6 +46,12 @@ flowchart TB
     S --> C["5xx<br/>our side failed:<br/>retrying may help"]
     B --> B1["400 bad data<br/>401 who are you?<br/>403 not allowed<br/>404 not found<br/>409 conflict<br/>429 too many: wait, then retry"]
     C --> C1["500 bug<br/>503 overloaded<br/>504 a dependency was too slow"]
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class A good
+    class C,C1 bad
+    class B,B1 ask
 ```
 
 Returning 200 with "error" in the body breaks this. Monitoring, caches and retry logic all think it worked.
@@ -77,11 +89,45 @@ sequenceDiagram
 - Only the client knows whether two identical requests are one intention or two. So the client creates the key.
 - Stripe also recommends waiting longer between retries (**exponential backoff**) with some randomness (**jitter**), so thousands of clients don't all return at the same second.
 
-## 5. Look at it live
+## 5. In real code
+
+The server side of a safe retry. The trick is one line: the key column is `PRIMARY KEY`, so the database itself refuses a second insert.
+
+**Python (FastAPI)**
+
+```python
+@app.post("/charges", status_code=201)
+def create_charge(body: Charge, idempotency_key: str = Header(), db=Depends(get_db)):
+    request = body.model_dump_json()
+    try:
+        with db:                                             # one transaction
+            db.execute("INSERT INTO idempotency (key, request) VALUES (?, ?)",
+                       (idempotency_key, request))           # fails if key exists
+            charge_id = db.execute("INSERT INTO charge (cents) VALUES (?)",
+                                   (body.cents,)).lastrowid
+            answer = {"charge_id": charge_id, "cents": body.cents}
+            db.execute("UPDATE idempotency SET answer = ? WHERE key = ?",
+                       (json.dumps(answer), idempotency_key))
+            return answer
+
+    except sqlite3.IntegrityError:                           # we've seen this key
+        saved = db.execute("SELECT request, answer FROM idempotency WHERE key = ?",
+                           (idempotency_key,)).fetchone()
+        if saved["request"] != request:
+            raise HTTPException(422, "Same key, different request")
+        return json.loads(saved["answer"])                   # same answer, no new charge
+```
+
+**What to notice**
+- It *inserts first* and handles the failure. "Check if the key exists, then insert" would leave a gap where two requests both pass the check.
+- The key, the charge and the saved answer are in one transaction. A crash halfway leaves none of them, so a retry is safe.
+- This works because the charge is a row in *our* database. If you call an outside payment company, it can't join your transaction: save "pending" first, call them with *their* idempotency key, then save the result.
+
+## 6. Look at it live
 
 Open the public [Stripe API reference](https://docs.stripe.com/api). Pick one resource. Find: its nouns, one idempotent operation, how lists are paginated, and how errors are described. Would you know what to do for each error?
 
-## 6. Hard questions
+## 7. Hard questions
 
 <details><summary>1. A machine sends a reading, gets a timeout and sends it again. LineSense now has it twice. Give two different fixes.</summary>
 

@@ -20,6 +20,14 @@ flowchart LR
     Q --> W1["Worker"]
     Q --> W2["Worker"]
     W1 --> P
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class U who
+    class A1,A2,A3,W1,W2 good
+    class Q ask
+    class C,P,R data
 ```
 
 Don't draw this on day one. **Each box is the answer to a measured problem**, and each brings a new way to fail.
@@ -43,6 +51,12 @@ flowchart LR
     A["App"] --> C{"In cache?"}
     C -->|"yes: hit"| F["Fast answer"]
     C -->|"no: miss"| D[("Database")] --> S["Save it with<br/>an expiry time"] --> F
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class F good
+    class C ask
+    class D data
 ```
 
 A cache is a **second copy of the truth that is allowed to be wrong for a while**. Decide how long "a while" is for each piece of data.
@@ -71,6 +85,12 @@ stateDiagram-v2
     HalfOpen --> Closed: a test call works
     HalfOpen --> Open: still failing
     note right of Open: don't call,<br/>fail fast or use a fallback
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class Closed good
+    class Open bad
+    class HalfOpen ask
 ```
 
 This is a **circuit breaker**, like the one in your home. Use it together with:
@@ -103,6 +123,12 @@ flowchart TB
     F -->|"quick: go back East,<br/>lose data"| X["Rejected"]
     F -->|"slow: keep all data,<br/>stay degraded"| Y["Chosen:<br/>restore, resync, catch up"]
     Y --> Z["Apps in the East now write<br/>across the country: too slow"]
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class Y good
+    class A,E,X,Z bad
+    class B,C,D,F ask
 ```
 
 This is **CAP on a real night**. During the partition the system chose availability. Then the two sides had different histories (**split brain**), and merging them took a day. One of the busiest clusters had just 954 such writes in the affected window.
@@ -112,7 +138,57 @@ This is **CAP on a real night**. During the partition the system chose availabil
 - The failover did exactly what it was configured to do. Nobody had tested that the apps could *live* with the result. They later stopped it from promoting a primary in another region.
 - Recovery creates its own load: over 5 million webhooks and 80,000 page builds were waiting. Plan for the return, not only the fall.
 
-## 6. Look at it live
+## 6. In real code
+
+A polite retry, and the worker side of a queue.
+
+**Python: retry with backoff and jitter**
+
+```python
+def call_with_retry(call, attempts=4, base=0.2, longest=5.0, sleep=time.sleep):
+    for attempt in range(attempts):
+        try:
+            return call()
+        except TemporaryError:                       # ONLY errors worth retrying
+            if attempt == attempts - 1:
+                raise                                # give up loudly
+            wait = min(longest, base * 2 ** attempt) # 0.2, 0.4, 0.8 seconds...
+            sleep(random.uniform(0, wait))           # jitter: don't all come back together
+```
+
+**C#: a background worker (.NET)**
+
+```csharp
+public class ReportWorker(Channel<ReportJob> queue, ReportService reports,
+                          ILogger<ReportWorker> log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stop)
+    {
+        await foreach (var job in queue.Reader.ReadAllAsync(stop))   // waits when empty
+        {
+            try
+            {
+                if (await reports.AlreadyDoneAsync(job.Id)) continue; // may arrive twice
+                await reports.GenerateAsync(job, stop);
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                log.LogError(error, "Report {JobId} failed", job.Id); // next job goes on
+                await reports.MarkFailedAsync(job.Id);
+            }
+        }
+    }
+}
+```
+
+**What to notice**
+- `except TemporaryError` is the most important line. Retrying "wrong password" four times helps nobody.
+- Without the random part, 1,000 clients that failed together retry together: a new wave at 0.2 s, another at 0.4 s.
+- `AlreadyDoneAsync` is what makes at-least-once delivery harmless.
+- The `catch` sits *inside* the loop. Outside, one bad job would stop the whole worker.
+- This C# queue lives in the server's memory, so a restart loses it. Fine for a demo. In production the jobs sit in a database table or in a real queue such as RabbitMQ or Azure Service Bus.
+
+## 7. Look at it live
 
 Do the numbers for LineSense: 10,000 machines, 20 sensors each, one reading per second, 50 bytes per reading. Writes per second? GB per day? Per year? Now: does anyone need one-second data from last year?
 
@@ -121,7 +197,7 @@ Do the numbers for LineSense: 10,000 machines, 20 sensors each, one reading per 
 200,000 readings per second. 10 MB per second, about 864 GB per day, about 315 TB per year, before indexes and copies. Nobody needs it all in full detail: keep raw data for 30 days, one-minute averages for a year, hourly ones forever. **The best scaling technique is often to need less.**
 </details>
 
-## 7. Hard questions
+## 8. Hard questions
 
 <details><summary>1. You add a cache with a 10-minute expiry. The app is fast. The cache server dies. What happens?</summary>
 

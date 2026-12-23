@@ -9,6 +9,12 @@ flowchart LR
     S["STATE<br/>alerts: 3 open<br/>filter: critical"] -->|"render"| V["SCREEN"]
     V -->|"user clicks"| E["EVENT<br/>close alert 7"]
     E -->|"update"| S
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class E who
+    class V good
+    class S data
 ```
 
 **Old way (imperative):** on each click, find the elements and change them one by one. "Lower the counter, remove the row, grey out the button." Forget one, and the screen lies.
@@ -28,6 +34,10 @@ flowchart TB
     L --> C2["AlertCard 9"]
     P -.->|"props go down"| L
     C1 -.->|"events go up"| P
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class C1,C2 who
+    class P data
 ```
 
 - A **component** is a piece of UI with its own look and behaviour, like a function that returns UI.
@@ -99,6 +109,16 @@ flowchart LR
         V --> A
     end
     BEFORE ~~~ AFTER
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class A who
+    class V good
+    class M1,M2,V1,V2 bad
+    class S data
+    style BEFORE fill:none,stroke:#8a93a6
+    style AFTER fill:none,stroke:#8a93a6
 ```
 
 Reading a message in one place had to update the others, in the right order. Each fix handled one path, and each new feature added another path. So they changed the *structure*: every change is an **action**, goes through one place, updates the **store**, and all views read from it. They called it Flux; it inspired Redux and much of today's practice.
@@ -109,11 +129,55 @@ Reading a message in one place had to update the others, in the right order. Eac
 - Some critics said Facebook had simply used the older pattern (MVC) badly. Fair. The lesson isn't "use Flux", it's one-way flow and one source of truth.
 - Today many apps don't need a global store, because server-data libraries handle most of it. Using Redux for everything is its own mistake.
 
-## 6. Look at it live
+## 6. In real code
+
+**TypeScript (React)**
+
+```tsx
+type Alert = { id: number; text: string; status: "open" | "closed" };
+
+export function AlertPanel({ initial }: { initial: Alert[] }) {
+  const [alerts, setAlerts] = useState(initial);            // the ONLY state
+  const open = alerts.filter((a) => a.status === "open");   // calculated, never stored
+
+  function close(id: number) {
+    setAlerts((all) =>
+      all.map((a) => (a.id === id ? { ...a, status: "closed" } : a)),
+    );
+  }
+
+  return (
+    <section>
+      <h2>Open alerts: {open.length}</h2>
+      {open.length === 0 && <p>Nothing to do right now.</p>}
+      {open.map((a) => (
+        <AlertCard key={a.id} alert={a} onClose={close} />   // data down, event up
+      ))}
+    </section>
+  );
+}
+
+function AlertCard({ alert, onClose }: { alert: Alert; onClose: (id: number) => void }) {
+  return (
+    <article>
+      {alert.text} <button onClick={() => onClose(alert.id)}>Close</button>
+    </article>
+  );
+}
+```
+
+**What to notice**
+- There's no line that says "lower the counter". The counter is `open.length`, so it *can't* disagree with the list.
+- `useState` gives a value and the function to replace it. You never edit the list in place: you make a new one, and React sees that it changed.
+- `AlertCard` can't close anything itself. It reports the click, and the owner of the state decides.
+- The odd HTML inside JavaScript is **JSX**. It becomes ordinary function calls.
+- One thing is missing for real life: `close` should also tell the server, and undo if that fails.
+
+## 7. Look at it live
 
 Open a webmail or a shop. Apply a filter and refresh the page: is it kept? Copy the address into a private window: do you see the same view? Open two tabs, change something in one: does the other notice? For each answer, name where the state lives.
 
-## 7. Hard questions
+## 8. Hard questions
 
 <details><summary>1. A user filters machines, opens one, presses Back, and the filter is gone. Fix the design.</summary>
 

@@ -1,0 +1,13 @@
+{
+  "name": "swe-foundations-site",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5.0.0",
+    "highlight.js": "^11.0.0",
+    "marked": "^17.0.0",
+    "mermaid": "^11.0.0",
+    "puppeteer-core": "^24.0.0"
+  }
+}

@@ -31,6 +31,15 @@ flowchart LR
     PG -.-> P2
     MAIL -.-> P3
     SMS -.-> P3
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class CLI,P1,P2,P3,TEST,WEB who
+    class R good
+    class MAIL,PG,SMS data
+    style OUT1 fill:none,stroke:#8a93a6
+    style CORE fill:none,stroke:#8a93a6
+    style OUT2 fill:none,stroke:#8a93a6
 ```
 
 **Follow the arrows.** A dotted arrow means "implements". The core knows no database and no email. It defines a **port**: "I need something that can save an alert". The outside provides an **adapter** that fits. This is *hexagonal architecture*, or *ports and adapters*. Think of a wall socket: the house defines the shape, any appliance can plug in.
@@ -57,6 +66,16 @@ flowchart LR
         D["PostgreSQL adapter"] --> P
     end
     BEFORE ~~~ AFTER
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class P who
+    class A,C good
+    class B bad
+    class D data
+    style BEFORE fill:none,stroke:#8a93a6
+    style AFTER fill:none,stroke:#8a93a6
 ```
 
 **Dependency injection** is just the mechanism: instead of building its own database connection, the core *receives* it from outside. A test can then hand it a fake.
@@ -72,6 +91,10 @@ flowchart TB
     Q -->|no| N{"Do you have two real<br/>implementations today?"}
     N -->|yes| Y2["A port makes sense"]
     N -->|no| N2["Skip it for now"]
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class Y,Y2 good
+    class N,Q ask
 ```
 
 **The leak test.** A port called `run_sql_query` isn't a port. It has PostgreSQL's shape. `find_open_alerts(machine)` speaks the language of the business.
@@ -91,6 +114,14 @@ flowchart LR
     L["Business logic<br/>unchanged"] --> P(["Repository port"])
     O["Old adapter<br/>JSON API"] -.-> P
     N["New adapter<br/>GraphQL"] ==> P
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class P who
+    class L good
+    class O bad
+    class N data
 ```
 
 **Why it matters**
@@ -98,11 +129,65 @@ flowchart LR
 - The same design let most tests run without any real source, so they were fast.
 - Honest caveat: a swap is quick only if the new source means the same thing. If it has different consistency or missing fields, the port leaks.
 
-## 5. Look at it live
+## 5. In real code
+
+This is the big diagram as code. .NET first, because it has dependency injection built in and you'll see this shape in almost every .NET project.
+
+**C# (.NET)**
+
+```csharp
+// ---- CORE: rules only. No database, no email, no framework ----
+public record Reading(long MachineId, double Celsius);
+public record Alert(long MachineId, string Message);
+
+public interface IAlertStore { Task SaveAsync(Alert alert); }     // a port
+public interface INotifier   { Task NotifyAsync(Alert alert); }   // a port
+
+public class ReadingHandler(IAlertStore store, INotifier notifier)
+{
+    public async Task HandleAsync(Reading reading)
+    {
+        if (reading.Celsius <= 80) return;                        // the business rule
+
+        var alert = new Alert(reading.MachineId, $"{reading.Celsius} degrees");
+        await store.SaveAsync(alert);
+        await notifier.NotifyAsync(alert);
+    }
+}
+
+// ---- EDGE: Program.cs decides which adapter fits each port ----
+builder.Services.AddScoped<IAlertStore, PostgresAlertStore>();
+builder.Services.AddScoped<INotifier, EmailNotifier>();           // SMS? change this line
+builder.Services.AddScoped<ReadingHandler>();
+```
+
+**Python: the test**
+
+```python
+class FakeStore:
+    def __init__(self):
+        self.saved = []
+
+    def save(self, alert):
+        self.saved.append(alert)
+
+def test_hot_reading_is_saved():
+    store = FakeStore()
+    ReadingHandler(store=store, notifier=FakeNotifier()).handle(Reading(42, celsius=85))
+    assert store.saved == [Alert(42, "85 degrees")]     # milliseconds, no database
+```
+
+**What to notice**
+- `ReadingHandler` never says `new PostgresAlertStore()`. It receives something that fits the port. That *is* dependency injection.
+- The names of the ports are business words: `SaveAsync(Alert)`, not `RunSql(string)`.
+- `Program.cs` is the only place that knows everything. One "dirty" place is fine. Someone has to plug in the cables.
+- The Python fake never declares that it implements anything. Python only checks that the method exists; C# checks the interface when it compiles. Same idea, checked at different moments.
+
+## 6. Look at it live
 
 Take one ML or RAG project you have built. Draw it: which box contains the *rules* (what counts as an anomaly, what makes an answer valid)? Which boxes are details (vector store, model provider, web framework)? Draw the arrows as they really are. How many point from rules to details?
 
-## 6. Hard questions
+## 7. Hard questions
 
 <details><summary>1. "We'll never change database, so the port is useless." Is that right?</summary>
 

@@ -1,6 +1,6 @@
 # SWE Foundations: 4 weeks, theory first
 
-A 20-day program to understand how real software is designed, built and run, and **why** engineers make the choices they make. You don't write code here. You look at diagrams, study real failures, defend decisions and answer hard questions.
+A 20-day program to understand how real software is designed, built and run, and **why** engineers make the choices they make. You don't write code here, but you read some: short, tested examples in Python, C#/.NET, SQL and React show how each idea looks in reality. The rest is diagrams, simulations, real failures and hard questions.
 
 **Time:** 2 to 2.5 hours a day, 5 days a week. Hard limit: 3 hours.
 
@@ -12,7 +12,21 @@ flowchart LR
     W2 --> W3["WEEK 3<br/>What users touch<br/>browser, UI state, security"]
     W3 --> W4["WEEK 4<br/>How it survives production<br/>deploy, observe, scale, AI"]
     W4 --> F["FINAL<br/>Design a system<br/>and defend it"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class W1 who
+    class W3 good
+    class F bad
+    class W2 ask
+    class W4 data
 ```
+
+## The visual version
+
+Open [`site/index.html`](site/index.html) in your browser (download or clone the repo first; GitHub only shows its source). It has every lesson, plus **one simulation per lesson**: lose a payment's answer, freeze a page, release a bug, crash an AI job.
 
 ## Start here
 
@@ -28,6 +42,7 @@ At the end of each session Claude updates `PROGRESS.md` and commits it. That fil
 | [PROGRESS.md](PROGRESS.md) | Scores, weak spots, what to review and when |
 | [CHOICES.md](CHOICES.md) | One-page cheat sheet: "when do I pick what?" |
 | [CASES.md](CASES.md) | All the real cases, with their original sources |
+| `site/` | The visual course, generated from the lessons |
 | `lessons/` | 16 lessons |
 | `exams/` | 3 weekly exams and the final |
 | `exams/rubrics/` | Marking guides. Don't open these before the exam |
@@ -37,11 +52,21 @@ At the end of each session Claude updates `PROGRESS.md` and commits it. That fil
 
 ```mermaid
 flowchart LR
-    A["Recall quiz<br/>15 min<br/>no notes"] --> B["Lesson<br/>40 min<br/>redraw the diagrams"]
-    B --> C["Real case<br/>25 min<br/>predict, then read"]
-    C --> D["Look at it live<br/>15 min<br/>observe, no coding"]
+    A["Recall quiz<br/>15 min<br/>no notes"] --> S["Simulation<br/>5 min<br/>predict, then play"]
+    S --> B["Lesson<br/>35 min<br/>redraw the diagrams"]
+    B --> C["Real case<br/>20 min<br/>predict, then read"]
+    C --> K["Real code<br/>10 min<br/>explain it in words"]
+    K --> D["Look at it live<br/>10 min<br/>observe"]
     D --> E["Hard questions<br/>40 min<br/>answer out loud"]
-    E --> F["Log<br/>10 min<br/>scores and weak spots"]
+    E --> F["Log<br/>10 min<br/>scores"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class A,F who
+    class D,S good
+    class C,E ask
+    class K data
 ```
 
 ## The running example: LineSense
@@ -59,6 +84,10 @@ flowchart LR
     W --> DB
     UI["Dashboard<br/>in the browser"] <-->|HTTP| API
     T["Technician"] --> UI
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class T,UI who
+    class DB,Q data
 ```
 
 ## Two honest limits

@@ -48,6 +48,12 @@ The price: when something breaks, the symptom shows up far from the cause. "The 
 ```mermaid
 flowchart LR
     M["Memory<br/>about 100 nanoseconds"] --> S["SSD read<br/>about 100 microseconds"] --> N["Same data centre<br/>about 0.5 milliseconds"] --> W["Across an ocean<br/>about 100 milliseconds"]
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class M,S good
+    class W bad
+    class N ask
 ```
 
 One trip across an ocean costs about as much as a million memory reads. That's why chatty designs (50 small requests instead of 1) feel slow even on fast servers.
@@ -71,6 +77,10 @@ flowchart TB
     D --> E["The internet can't find<br/>any Facebook name"]
     B --> F["Internal tools are down too"]
     F --> G["Engineers need physical access,<br/>recovery is slow"]
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class B,C,D,E,F,G bad
+    class A,X ask
 ```
 
 **Why it matters**
@@ -78,14 +88,56 @@ flowchart TB
 - The tools to fix the network depended on the network. Your recovery path must not depend on the thing that broke.
 - DNS was where people *saw* the problem. The cause was the backbone.
 
-## 5. Look at it live
+## 5. In real code
+
+The "App server" box from the first diagram, in the two languages you'll meet most. Read it from top to bottom: it's the same journey.
+
+**Python (FastAPI)**
+
+```python
+@app.get("/machines/{machine_id}")               # HTTP: verb + address
+def show_machine(
+    machine_id: int,                             # "abc" is refused before we run
+    user: User = Depends(current_user),          # who are you?
+    db=Depends(get_db),                          # state lives here, not in memory
+):
+    row = db.execute(
+        "SELECT id, name, customer_id FROM machine WHERE id = ?", (machine_id,)
+    ).fetchone()
+
+    if row is None or row["customer_id"] != user.customer_id:   # are you allowed?
+        raise HTTPException(status_code=404)
+
+    return {"id": row["id"], "name": row["name"]}   # turned into JSON for you
+```
+
+**C# (.NET)**
+
+```csharp
+app.MapGet("/machines/{id:long}", async (long id, CurrentUser user, MachineStore store) =>
+{
+    var machine = await store.FindAsync(id);      // the thread is free while we wait
+
+    if (machine is null || machine.CustomerId != user.CustomerId)
+        return Results.NotFound();
+
+    return Results.Ok(new { machine.Id, machine.Name });
+}).RequireAuthorization();
+```
+
+**What to notice**
+- DNS, TCP and TLS don't appear at all. Lower layers did their job, so this code never thinks about them. That's abstraction paying off.
+- Nothing is kept between requests. Any copy of this server could answer the next click.
+- Both frameworks *give* the function its user and its database. You'll see why on day 7.
+
+## 6. Look at it live
 
 Open any website, press F12 and choose the **Network** tab. Reload.
 1. How many requests did one page need?
 2. Click the first one and open **Timing**. Which part is waiting for the server, and which is download?
 3. Find one request that isn't status 200. What happened?
 
-## 6. Hard questions
+## 7. Hard questions
 
 Answer out loud before opening.
 

@@ -22,6 +22,16 @@ flowchart LR
     M --> G
     F --> G
     W --> G
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class A good
+    class B,F,M,W bad
+    class G ask
+    class D data
+    style U fill:none,stroke:#8a93a6
+    style T fill:none,stroke:#8a93a6
 ```
 
 Draw a line where control changes hands. **Everything that crosses it is checked, on your side.** The browser belongs to the user, so nothing it says can be trusted.
@@ -41,6 +51,16 @@ flowchart LR
     B -->|"no"| Y["404 or 403"]
     B -->|yes| Z["The report"]
     N["the check<br/>people forget"] -.-> B
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class R who
+    class Z good
+    class X,Y bad
+    class A,B ask
+    class N data
 ```
 
 **Session or token?**
@@ -93,6 +113,10 @@ flowchart LR
     B -->|"temporary keys"| C["Role with too many<br/>permissions"]
     C -->|"list and read"| D["Storage with<br/>customer data"]
     D --> E["Copied out"]
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class E bad
+    class A,B,C ask
 ```
 
 Now put a control on each arrow:
@@ -110,14 +134,53 @@ Now put a control on each arrow:
 - The encryption didn't save them, because the stolen role was allowed to decrypt.
 - The regulator fined them 80 million dollars, and its criticism was about **process**: not assessing the risks properly before moving to the cloud.
 
-## 6. Look at it live
+## 6. In real code
+
+Two of the most common holes, and the same lines done right.
+
+**Python: vulnerable**
+
+```python
+# Typed text becomes part of the command
+db.execute(f"SELECT id, title FROM report WHERE title = '{search}'")
+
+# Logged in, but nobody asks WHOSE report this is
+db.execute("SELECT id, title FROM report WHERE id = ?", (report_id,))
+```
+
+**Python: safe**
+
+```python
+def search_reports(db, user, search: str):
+    return db.execute(
+        "SELECT id, title FROM report WHERE customer_id = ? AND title = ?",
+        (user.customer_id, search),          # travels separately, always as data
+    ).fetchall()
+
+def get_report(db, user, report_id: int):
+    row = db.execute(
+        "SELECT id, title FROM report WHERE id = ? AND customer_id = ?",
+        (report_id, user.customer_id),       # from the login, never from the request
+    ).fetchone()
+    if row is None:
+        raise NotFound()                     # "doesn't exist" and "not yours" look equal
+    return row
+```
+
+**What to notice**
+- Searching for `x' OR '1'='1` returns every customer's reports in the first version. In the second it's just an odd title that matches nothing.
+- The `?` isn't text replacement. The database receives the command and the values separately, so a value can never become a command.
+- `customer_id` comes from the verified login. If it came from the address or the form, the user could simply write another number.
+- Relying on every developer to remember `AND customer_id = ?` is fragile. Real systems also enforce it in one central place, such as PostgreSQL's row-level security.
+
+## 7. Look at it live
 
 Use only a site where you have an account, and only look.
 1. F12, **Application** tab, Cookies. Which have `HttpOnly`, `Secure`, `SameSite`? What does each prevent?
 2. **Network** tab, click the main document and look at the response headers for `content-security-policy`.
 3. Look at the address of one of your own orders or documents. Is the ID a simple counter? What would the server have to check?
 
-## 7. Hard questions
+## 8. Hard questions
 
 <details><summary>1. "Our IDs are random, so nobody can guess another customer's report." Is that enough?</summary>
 

@@ -19,6 +19,15 @@ flowchart LR
         C1["built once,<br/>at release time"] --> C2["served from a CDN<br/>near the user"]
     end
     CSR ~~~ SSR ~~~ SSG
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class B1,C1 who
+    class A4,B2,B4,C2 good
+    class A1,A2,A3 ask
+    style CSR fill:none,stroke:#8a93a6
+    style SSR fill:none,stroke:#8a93a6
+    style SSG fill:none,stroke:#8a93a6
 ```
 
 | | CSR | SSR | SSG |
@@ -41,6 +50,8 @@ Google's **Core Web Vitals** name them:
 ```mermaid
 flowchart LR
     L["LCP<br/>When do I see<br/>the main thing?<br/>good: up to 2.5 s"] --> I["INP<br/>When I click,<br/>does it react?<br/>good: up to 200 ms"] --> C["CLS<br/>Does it jump<br/>around?<br/>good: up to 0.1"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    class C,I,L who
 ```
 
 Judged at the 75th percentile of real users, not on your laptop.
@@ -65,6 +76,14 @@ stateDiagram-v2
     Data --> Stale: connection lost
     Error --> Loading: try again
     Stale --> Data: reconnected
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class Empty,Loading who
+    class Data good
+    class Error bad
+    class Partial,Stale ask
 ```
 
 | State | Bad | Good |
@@ -96,6 +115,10 @@ The BBC found that it lost **an additional 10% of users for every additional sec
 ```mermaid
 flowchart LR
     A["Slow page"] --> B["Users leave before<br/>it loads"] --> C["They are missing<br/>from your statistics"] --> D["Your average user<br/>looks fast and happy"] --> E["You decide speed<br/>is fine"]
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class A,B bad
+    class C,D,E ask
 ```
 
 **Why it matters**
@@ -103,12 +126,59 @@ flowchart LR
 - It's an observation from one site, not a law of physics. Slow pages may also be the heavier ones, or be seen on worse phones. Use it as a reason to measure *your* users, not as a formula.
 - Speed is a feature that competes with others. Give it a budget, for example "no page over 200 KB of JavaScript", and check it automatically, or it will be lost a little at a time.
 
-## 6. Look at it live
+## 6. In real code
+
+How a team makes sure nobody forgets a state: TypeScript refuses to compile until every one is handled.
+
+**TypeScript (React)**
+
+```tsx
+type Panel =
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "empty"; lastReading: string }
+  | { kind: "data"; celsius: number; ageSeconds: number };
+
+export function TemperaturePanel({ panel, retry }: { panel: Panel; retry: () => void }) {
+  switch (panel.kind) {
+    case "loading":
+      return <p aria-busy="true">Loading temperature</p>;
+    case "error":
+      return (
+        <p role="alert">
+          {panel.message} <button onClick={retry}>Try again</button>
+        </p>
+      );
+    case "empty":
+      return <p>No readings today. The last one came at {panel.lastReading}.</p>;
+    case "data": {
+      const stale = panel.ageSeconds > 60;
+      return (
+        <p className={stale ? "stale" : ""}>
+          {panel.celsius} degrees, {panel.ageSeconds} s ago
+          {stale && <strong> Not live: connection lost</strong>}
+        </p>
+      );
+    }
+    default: {
+      const forgotten: never = panel;      // a new kind added later? this won't compile
+      return forgotten;
+    }
+  }
+}
+```
+
+**What to notice**
+- `celsius` exists *only* in the `data` state. You can't show a temperature while loading, because the type doesn't have one. It's day 6 again: make wrong states impossible.
+- Compare the common version: `isLoading`, `isError` and `data` as three separate variables. That allows "loading *and* error *and* old data" at once.
+- Staleness is computed from the age, and it's visible. The dangerous state isn't silent any more.
+
+## 7. Look at it live
 
 1. In Chrome press F12, open **Lighthouse** and test a news site, then a simple blog. Compare LCP and what caused it.
 2. In **Network**, choose "Offline" and use a site that's already open. Which of the five states did they handle?
 
-## 7. Hard questions
+## 8. Hard questions
 
 <details><summary>1. A colleague wants SSR for the internal dashboard because "it's the modern way". Decide.</summary>
 

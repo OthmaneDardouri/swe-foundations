@@ -9,6 +9,16 @@ flowchart LR
     A["Commit"] --> B["CI<br/>build, checks, tests"] --> C["Image<br/>built ONCE"] --> D["Staging<br/>like production"] --> E["Production<br/>1%"] --> F["10%"] --> G["100%"]
     E -.->|"errors rise"| R["Roll back"]
     F -.-> R
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class A who
+    class G good
+    class R bad
+    class E,F ask
+    class C data
 ```
 
 - **CI, continuous integration:** everyone merges small changes often, and each is checked automatically.
@@ -33,6 +43,16 @@ flowchart LR
         OS --> C2["app + its libraries"]
     end
     VM ~~~ CT
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class C1,C2 good
+    class O1,O2 bad
+    class HV,OS ask
+    class H1,H2 data
+    style VM fill:none,stroke:#8a93a6
+    style CT fill:none,stroke:#8a93a6
 ```
 
 A **container** packs the app with everything it needs, and shares the operating system's kernel. It starts in seconds. Like a shipping container: the crane doesn't care what's inside.
@@ -78,6 +98,14 @@ flowchart TB
     H["97 warning emails<br/>before the market opened"] -.->|"nobody acted"| G
     G --> I["Team removes the new code<br/>from the 7 good servers"]
     I --> J["Now all 8 are wrong"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class H,I who
+    class D good
+    class E,F,G,J bad
+    class A,B,C ask
 ```
 
 **Why it matters: each step has a boring fix**
@@ -94,11 +122,65 @@ flowchart TB
 
 Rolling back made it worse because they didn't know **which version was running where**. If you can't answer that, no release is safe.
 
-## 5. Look at it live
+## 5. In real code
+
+Two files that exist in almost every modern project. They're instructions, not programs: read them as a recipe.
+
+**Dockerfile**
+
+```dockerfile
+FROM python:3.13-slim                      # a known starting point, not "whatever's installed"
+WORKDIR /app
+
+COPY requirements.txt .                    # dependencies first: they change rarely,
+RUN pip install --no-cache-dir -r requirements.txt   # so this slow step is reused
+
+COPY . .                                   # our code last: it changes every day
+USER nobody                                # least privilege: not an administrator
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+**GitHub Actions**
+
+```yaml
+name: ship
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -r requirements.txt
+      - run: pytest                        # red here means nothing below runs
+
+  build:
+    needs: test                            # the gate
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - run: docker build -t ghcr.io/acme/linesense:${{ github.sha }} .
+      - run: docker push ghcr.io/acme/linesense:${{ github.sha }}
+```
+
+**What to notice**
+- The order of the `COPY` lines is about speed. Docker reuses every step until something changes, so put what changes most at the end.
+- The image is named after the commit (`github.sha`). So "which version is running?" has an exact answer, the one Knight Capital didn't have.
+- `needs: test` is one short line, and it's the whole idea of continuous integration.
+- The password isn't in the file. It arrives from outside as a secret.
+- Azure DevOps pipelines have a different syntax and the same ideas: trigger, steps, gates, secrets.
+
+## 6. Look at it live
 
 Open the **Actions** tab of a public GitHub project, such as [FastAPI's](https://github.com/fastapi/fastapi/actions). Pick a run. What are the steps? How long did it take? What happens if one fails? Then find the project's file in `.github/workflows` and read it as prose.
 
-## 6. Hard questions
+## 7. Hard questions
 
 <details><summary>1. Canary at 5% shows no errors, so you go to 100% and it breaks. How is that possible?</summary>
 

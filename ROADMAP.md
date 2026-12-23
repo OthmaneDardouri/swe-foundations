@@ -49,6 +49,12 @@ If you need to be useful in a team quickly, do these six first, then return to d
 ```mermaid
 flowchart LR
     D2["Day 2<br/>APIs"] --> D3["Day 3<br/>Data"] --> D6["Day 6<br/>Coupling"] --> D7["Day 7<br/>SOLID and ports"] --> D9["Day 9<br/>Testing"] --> D16["Day 16<br/>Shipping"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class D2,D3 who
+    class D16 good
+    class D6,D7,D9 ask
 ```
 
 These cover most of what comes up in code reviews and design discussions. The normal order gives a stronger base, so use the fast lane only if you need it.

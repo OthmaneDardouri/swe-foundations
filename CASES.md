@@ -26,6 +26,12 @@ Read the original after the lesson. Learning to read a postmortem is part of the
 ```mermaid
 flowchart LR
     A["What did<br/>users see?"] --> B["What was<br/>the trigger?"] --> C["What was already<br/>wrong before?"] --> D["Why did it<br/>take so long?"] --> E["What would have<br/>made it boring?"]
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class E good
+    class A bad
+    class B,C,D ask
 ```
 
 The trigger is usually small: a typo, a config change, a full column. The interesting part is what was already wrong before it.

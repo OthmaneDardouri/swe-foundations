@@ -13,6 +13,10 @@ flowchart TB
     Q -->|"by key and range,<br/>enormous volume"| W["Wide-column<br/>Cassandra, ScyllaDB"]
     Q -->|"by time window"| T["Time series<br/>TimescaleDB, InfluxDB"]
     Q -->|"by similarity of meaning"| V["Vector<br/>pgvector, Chroma"]
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class Q ask
+    class D,K,R,T,V,W data
 ```
 
 You know vector databases from RAG. Same logic: it exists because "find similar" is an access pattern a normal index can't serve.
@@ -33,6 +37,12 @@ flowchart LR
         M2 --- R2["readings for next hour<br/>(bucket)"]
     end
     EMBED ~~~ REF
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class R1,R2 good
+    class E,M2 data
+    style EMBED fill:none,stroke:#8a93a6
+    style REF fill:none,stroke:#8a93a6
 ```
 
 | Embed when | Reference when |
@@ -79,6 +89,12 @@ sequenceDiagram
 ```mermaid
 flowchart LR
     U["Thousands open<br/>the same channel"] --> P["Same partition"] --> N["Same few nodes<br/>overloaded"] --> S["Other channels on<br/>those nodes slow down too"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class U who
+    class N,S bad
+    class P ask
 ```
 
 That is a **hot partition**. They moved to ScyllaDB, but also put a small service in front that merges identical requests: if 1,000 people ask for the same row at once, the database is asked **once**. After the move they ran 72 nodes instead of 177, and slow reads of old messages went from 40-125 ms to about 15 ms (p99).
@@ -88,11 +104,61 @@ That is a **hot partition**. They moved to ScyllaDB, but also put a small servic
 - A new database didn't remove hot partitions by itself. The design in front of it mattered too.
 - Averages hid the problem. They looked at **p99**: the time that 99% of requests stay under.
 
-## 5. Look at it live
+## 5. In real code
+
+The "one document per sensor per hour" idea, with MongoDB. The document first, then the code that builds it.
+
+**The document**
+
+```json
+{
+  "sensor_id": 7,
+  "hour": "2026-03-02T10:00:00Z",
+  "count": 3,
+  "max": 81.2,
+  "readings": [
+    { "at": "2026-03-02T10:00:01Z", "value": 79.8 },
+    { "at": "2026-03-02T10:00:02Z", "value": 81.2 },
+    { "at": "2026-03-02T10:00:03Z", "value": 80.9 }
+  ]
+}
+```
+
+**Python (PyMongo)**
+
+```python
+buckets.create_index([("sensor_id", 1), ("hour", 1)], unique=True)
+
+def save_reading(sensor_id: int, at: datetime, value: float) -> None:
+    hour = at.replace(minute=0, second=0, microsecond=0)
+    buckets.update_one(
+        {"sensor_id": sensor_id, "hour": hour},              # which bucket
+        {
+            "$push": {"readings": {"at": at, "value": value}},
+            "$inc": {"count": 1},
+            "$max": {"max": value},                          # keep the maximum ready
+        },
+        upsert=True,                                         # create it if missing
+    )
+
+def hourly_max(sensor_id: int, since: datetime) -> list[dict]:
+    return list(buckets.find(
+        {"sensor_id": sensor_id, "hour": {"$gte": since}},
+        {"_id": 0, "hour": 1, "max": 1},                     # don't load the readings
+    ).sort("hour", 1))
+```
+
+**What to notice**
+- At one reading per second a bucket stops at 3,600 entries. That's the difference between "embed" and "embed something that grows forever".
+- `max` is a copy of what's already in `readings`. It is denormalised *on purpose*, to answer one frequent question quickly. The same atomic update keeps both in sync.
+- MongoDB doesn't enforce the shape. Typing `"vlaue"` once would be stored happily. You must add validation yourself.
+- Recent MongoDB versions have **time-series collections** that do this grouping for you. It's still worth knowing what happens inside.
+
+## 6. Look at it live
 
 Open a chat app on your phone and on your computer. Turn off the phone's internet and send a message from it. What does the interface show? When you reconnect, in which order do messages appear? You're watching eventual consistency being made pleasant for humans.
 
-## 6. Hard questions
+## 7. Hard questions
 
 <details><summary>1. A colleague wants MongoDB "because sensor data is JSON". Answer.</summary>
 

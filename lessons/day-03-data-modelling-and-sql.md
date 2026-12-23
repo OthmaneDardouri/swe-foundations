@@ -53,6 +53,14 @@ flowchart LR
         M ~~~ G1 ~~~ G2
     end
     BAD -->|normalise| GOOD
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class G1,G2 good
+    class R3 bad
+    class M data
+    style BAD fill:none,stroke:#8a93a6
+    style GOOD fill:none,stroke:#8a93a6
 ```
 
 If the machine moves, the bad version needs a million updates, and any mistake leaves two truths. **Normalise by default.** Denormalise (copy on purpose) only for a measured speed problem, and decide who keeps the copies in sync.
@@ -95,6 +103,14 @@ Every action adds a row to one very busy table called events. Its ID column was 
 ```mermaid
 flowchart LR
     A["Integer ID chosen<br/>years earlier"] --> B["Busy table<br/>keeps growing"] --> C["Limit reached"] --> D["No new event<br/>can be saved"] --> E["Fix: bigger type"] --> F["Must rewrite a huge table:<br/>hours, not minutes"]
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class E good
+    class C,D bad
+    class A,B ask
+    class F data
 ```
 
 **Why it matters**
@@ -102,11 +118,54 @@ flowchart LR
 - Their framework had already changed its default to big integers, and the team was already working on this table. They misjudged how fast the space was running out.
 - The lesson is wider than "use bigint": **any limit you don't measure will be found by your users.**
 
-## 6. Look at it live
+## 6. In real code
+
+**SQL (PostgreSQL)**
+
+```sql
+CREATE TABLE machine (
+    id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,  -- not integer: Basecamp
+    customer_id bigint NOT NULL REFERENCES customer (id),         -- no orphan machines
+    name        text   NOT NULL,
+    UNIQUE (customer_id, name)                 -- same name is fine for another customer
+);
+
+CREATE TABLE reading (
+    sensor_id   bigint           NOT NULL REFERENCES sensor (id),
+    measured_at timestamptz      NOT NULL,
+    value       double precision NOT NULL,
+    PRIMARY KEY (sensor_id, measured_at)       -- identity AND the index we need
+);
+
+CREATE TABLE alert (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    machine_id bigint NOT NULL REFERENCES machine (id),
+    status     text   NOT NULL CHECK (status IN ('open', 'closed')),
+    closed_at  timestamptz,
+    CHECK ((status = 'closed') = (closed_at IS NOT NULL))   -- impossible to disagree
+);
+
+-- Take the last spare part: check and change in ONE step
+UPDATE spare_part SET stock = stock - 1
+WHERE id = 7 AND stock > 0;                    -- 0 rows changed means: sold out
+
+-- All or nothing
+BEGIN;
+UPDATE alert SET status = 'closed', closed_at = now() WHERE id = 1;
+INSERT INTO audit_log (what) VALUES ('alert 1 closed');
+COMMIT;
+```
+
+**What to notice**
+- `PRIMARY KEY (sensor_id, measured_at)` does three jobs: identity, protection from duplicate readings (day 2), and a fast "this sensor, this period".
+- The last `CHECK` makes the wrong state impossible. No program, script or tired colleague can create an open alert with a closing date.
+- In real projects you often see an **ORM** instead: Entity Framework in .NET, SQLAlchemy in Python. It writes this SQL for you. It's convenient, and you still need to know what it sends, because the database only sees the SQL.
+
+## 7. Look at it live
 
 Take an app you use daily (a food delivery app is perfect). On paper, draw its 6 main tables with their keys. Then ask: what if a restaurant changes a price after I ordered? Does your model survive?
 
-## 7. Hard questions
+## 8. Hard questions
 
 <details><summary>1. LineSense receives 5,000 readings per second. How many days until a regular integer ID overflows?</summary>
 

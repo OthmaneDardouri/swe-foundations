@@ -23,6 +23,17 @@ flowchart TB
         U3 --> D3[("db")]
     end
     M --> MM --> MS
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class A3,R3,U3 who
+    class A,R,U good
+    class X bad
+    class D1,D2,D3,DB1,DB2 data
+    style M fill:none,stroke:#8a93a6
+    style MM fill:none,stroke:#8a93a6
+    style MS fill:none,stroke:#8a93a6
 ```
 
 The usual mistake is to think the choice is between the first and the third. The middle one is often right.
@@ -47,6 +58,12 @@ flowchart TB
     A -->|no| B{"Does one part need very<br/>different scale, hardware<br/>or isolation?"}
     B -->|yes| MS2["Split out that one part"]
     B -->|no| MM["Modular monolith"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class MS,MS2 who
+    class MM good
+    class A,B ask
 ```
 
 The strongest reason is about **people**: 200 engineers can't release one program together. This is related to **Conway's law**: systems tend to copy the communication structure of the organisation that builds them.
@@ -68,6 +85,14 @@ flowchart LR
         BUS --> N2["Notifications"]
     end
     SYNC ~~~ ASYNC
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class A1,A2 who
+    class B1,N2,R2 good
+    class BUS ask
+    style SYNC fill:none,stroke:#8a93a6
+    style ASYNC fill:none,stroke:#8a93a6
 ```
 
 - **Synchronous** is easy to follow. But if Users is down, Alerts is down. Chains multiply: five services in a row, each up 99.9% of the time, give about 99.5% together.
@@ -86,6 +111,12 @@ When a process spans services, there is no shared rollback. A **saga** handles i
 ```mermaid
 flowchart LR
     S["1 shared queue<br/>one slow destination<br/>blocks all"] --> M["A service per destination<br/>isolated, but 140+ services"] --> P["Shared libraries drift<br/>into many versions,<br/>small team, constant operations"] --> B["One service again,<br/>one version of each library,<br/>a new system for the queues"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class M who
+    class B good
+    class P,S ask
 ```
 
 - Each service used shared libraries. Updating one meant testing and releasing over 140 services, so they didn't, and versions drifted apart.
@@ -99,11 +130,49 @@ They were open about what they gave up: a bug in one destination can now crash a
 - The original problem was isolation between *queues*. It could be solved without separate *deployments*.
 - Going back isn't failure. The situation had changed.
 
-## 6. Look at it live
+## 6. In real code
+
+The same question, "who is on shift?", inside one program and then across a network.
+
+**Python: modular monolith**
+
+```python
+name = users.on_shift(site_id)          # nanoseconds, and it can't "time out"
+```
+
+**Python: microservices**
+
+```python
+async def on_shift(http: httpx.AsyncClient, site_id: int) -> str | None:
+    try:
+        response = await http.get(f"/sites/{site_id}/on-shift", timeout=2.0)
+        response.raise_for_status()                    # 4xx and 5xx become errors
+        return response.json()["name"]
+    except httpx.TimeoutException:                     # slow: did they get it?
+        log.warning("users service too slow", extra={"site_id": site_id})
+    except httpx.HTTPError as error:                   # down, refused, 500...
+        log.warning("users service failed: %s", error)
+    return None                                        # caller must handle "unknown"
+
+async def notify(http, sms, alert):
+    name = await on_shift(http, alert.site_id)
+    if name is None:
+        sms.send(EMERGENCY_NUMBER, alert.message)      # a degraded but safe answer
+    else:
+        sms.send(phone_of(name), alert.message)
+```
+
+**What to notice**
+- One line became about fifteen, and none of the extra lines are about shifts. That's the price of the network, paid at *every* such call.
+- `timeout=2.0` is a decision. Without it, some clients wait for minutes or forever.
+- `None` isn't "nobody is on shift". It means "I don't know". Mixing these two up is a classic bug in distributed systems.
+- Someone had to decide what happens when the answer is unknown. Here it's an emergency number, because losing an alert is worse than calling the wrong person.
+
+## 7. Look at it live
 
 Think of a shopping site. List 6 areas (search, cart, payment...). For each: does it need different scale? Can it be down while the rest works? Would a different team own it? Which *one* would you split out first?
 
-## 7. Hard questions
+## 8. Hard questions
 
 <details><summary>1. A startup of 4 people wants microservices "to scale". Convince them in 5 sentences.</summary>
 

@@ -7,6 +7,12 @@
 ```mermaid
 flowchart LR
     M["METRICS<br/>numbers over time<br/><b>Is</b> something wrong?"] --> T["TRACES<br/>one request's path<br/><b>Where</b> is it wrong?"] --> L["LOGS<br/>what happened, in detail<br/><b>Why</b> is it wrong?"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class M who
+    class T ask
+    class L data
 ```
 
 A trace of one slow request:
@@ -52,6 +58,12 @@ The **four golden signals** (Google's SRE book): **latency, traffic, errors, sat
 flowchart TB
     B{"Error budget<br/>left?"} -->|"plenty"| F["Release faster,<br/>take risks"]
     B -->|"almost gone"| S["Slow down,<br/>work on reliability"]
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class F good
+    class S bad
+    class B ask
 ```
 
 **Why not 100%?** Each extra nine costs far more than the last, and the user's own Wi-Fi is worse than that anyway. The budget turns "developers want speed, operations want calm" from a fight into a number.
@@ -63,6 +75,12 @@ flowchart TB
 ```mermaid
 flowchart LR
     A["Detect"] --> B["Declare it,<br/>one person leads"] --> C["STOP THE PAIN<br/>roll back, switch off"] --> D["Understand"] --> E["Fix properly"] --> F["Blameless<br/>postmortem"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    class A,B who
+    class E,F good
+    class C bad
 ```
 
 **Mitigate before you diagnose.** Users don't need to know why. If something was released 10 minutes ago, roll it back first and study it later.
@@ -99,11 +117,56 @@ They recovered from the last one. About 18 hours of downtime, and about 6 hours 
 - The command didn't cause the disaster by itself. It revealed it. Without that night they'd have found the empty backups on a worse day.
 - They worked in the open, with public notes and a public postmortem, and are still remembered with respect for it.
 
-## 7. Look at it live
+## 7. In real code
+
+How one ID follows a request through every log line, without passing it around by hand.
+
+**Python (FastAPI)**
+
+```python
+request_id: ContextVar[str] = ContextVar("request_id", default="-")
+
+class JsonFormatter(logging.Formatter):
+    def format(self, record):
+        return json.dumps({
+            "level": record.levelname,
+            "event": record.getMessage(),
+            "request_id": request_id.get(),          # added to EVERY line, automatically
+            **getattr(record, "fields", {}),
+        })
+
+@app.middleware("http")                              # wraps every request
+async def trace(request: Request, call_next):
+    request_id.set(request.headers.get("X-Request-ID") or uuid4().hex)
+    start = time.perf_counter()
+    response = await call_next(request)              # the real work happens here
+    log.info("request_done", extra={"fields": {
+        "path": request.url.path,
+        "status": response.status_code,
+        "ms": round((time.perf_counter() - start) * 1000),
+    }})
+    response.headers["X-Request-ID"] = request_id.get()
+    return response
+```
+
+**What it prints**
+
+```json
+{"level": "WARNING", "event": "ai_summary_slow", "request_id": "a91f", "ms": 1160}
+{"level": "INFO", "event": "request_done", "request_id": "a91f", "path": "/machines/42", "status": 200, "ms": 1300}
+```
+
+**What to notice**
+- A person would write "Machine 42 was slow". A machine can search `ms > 1000 AND path = ...`. Structured logs are for the second reader.
+- If the caller already sent an ID, we *keep* it. That's how one ID crosses five services.
+- The ID goes back in the answer. A customer can tell support "it was a91f", and you find it in seconds.
+- **Middleware** is code that wraps every request. Login checks, limits and measurements usually live there. .NET has exactly the same concept.
+
+## 8. Look at it live
 
 Open a public status page, such as [githubstatus.com](https://www.githubstatus.com/history). Choose one incident. Mark the time of detection, mitigation and resolution. What did they tell users, and when? What's missing?
 
-## 8. Hard questions
+## 9. Hard questions
 
 <details><summary>1. CPU is 95% on all servers. Should it wake someone?</summary>
 

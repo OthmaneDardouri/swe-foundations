@@ -9,6 +9,12 @@ No frontend knowledge assumed. This week starts from zero.
 ```mermaid
 flowchart LR
     H["HTML<br/>WHAT is there<br/>the walls and rooms"] --- C["CSS<br/>HOW it looks<br/>paint and furniture"] --- J["JavaScript<br/>WHAT it does<br/>electricity and switches"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class H who
+    class J good
+    class C ask
 ```
 
 **TypeScript** is JavaScript with types: mistakes like "this can be empty" are found before running. Browsers don't run it directly; it's converted to JavaScript.
@@ -26,6 +32,12 @@ flowchart LR
     R --> L["Layout<br/>where, how big"]
     L --> P["Paint<br/>pixels"]
     P --> K["Composite<br/>stack the layers"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class B,D who
+    class K,P good
+    class A,C data
 ```
 
 The **DOM** is the live tree of the page. JavaScript changes the tree and the browser redraws. HTML is the recipe, the DOM is the dish, and you can still add salt.
@@ -46,6 +58,13 @@ flowchart LR
     Q --> M(("Main thread<br/>one task at a time"))
     M --> D["Redraw, if there's time<br/>(about 16 ms per frame at 60 Hz)"]
     D --> Q
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class T1,T2,T3 who
+    class D good
+    class M ask
+    style Q fill:none,stroke:#8a93a6
 ```
 
 This is the **event loop**. Picture one waiter in a restaurant. He doesn't stand in the kitchen while your food cooks: he passes the order and serves others. That's **asynchronous** work, and it's how one thread handles many requests.
@@ -79,6 +98,14 @@ flowchart LR
         J1["download"] --> J2["unpack"] --> J3["parse"] --> J4["execute<br/>blocks the main thread"]
     end
     IMG ~~~ JS
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class I1,I2,I3 good
+    class J4 bad
+    class J1,J2,J3 ask
+    style IMG fill:none,stroke:#8a93a6
+    style JS fill:none,stroke:#8a93a6
 ```
 
 **Why it matters**
@@ -86,14 +113,55 @@ flowchart LR
 - They looked at slow users (p75, p95), not the average.
 - jQuery was a good choice when it was made. Dependencies need a review date.
 
-## 6. Look at it live
+## 6. In real code
+
+All three languages in one small page. The two buttons look alike and behave very differently.
+
+**HTML, CSS and JavaScript**
+
+```html
+<style>
+  .hot { color: crimson; font-weight: 700; }        /* HOW it looks */
+</style>
+
+<h1>Machine 42</h1>                                 <!-- WHAT is there -->
+<p id="temp">Loading</p>
+<button id="load">Refresh</button>
+<button id="heavy">Compute averages</button>
+
+<script type="module">                              // WHAT it does
+  const temp = document.querySelector("#temp");     // find a node in the DOM tree
+
+  document.querySelector("#load").addEventListener("click", async () => {
+    temp.textContent = "Loading";
+    const response = await fetch("/machines/42/latest");   // waiting: page stays alive
+    const reading = await response.json();
+    temp.textContent = `${reading.celsius} degrees`;       // change the tree
+    temp.classList.toggle("hot", reading.celsius > 80);    // the browser redraws
+  });
+
+  document.querySelector("#heavy").addEventListener("click", () => {
+    let sum = 0;
+    for (let i = 0; i < 3_000_000_000; i++) sum += i;      // computing: page is frozen
+    temp.textContent = sum;
+  });
+</script>
+```
+
+**What to notice**
+- `await` doesn't mean "stop everything". It means "wake me when it's here, and do other work meanwhile". The waiter leaves the kitchen.
+- The loop has no `await`, so nothing else can run: no click, no scroll, no redraw. Try both in the simulation on the course site.
+- `textContent` puts text in as *text*. Its cousin `innerHTML` would run it as HTML, which is how XSS happens (day 14).
+- You find and change elements by hand here. With 3 elements it's fine. With 300 it's how Facebook got ghost messages. That's tomorrow.
+
+## 7. Look at it live
 
 On any site press F12.
 1. **Elements** tab: double-click a heading and change its text. You just edited the DOM. Reload: why did it come back?
 2. **Network** tab: set throttling to a slow mobile profile and reload. What appears first?
 3. Press Tab repeatedly. Can you see where you are and reach everything?
 
-## 7. Hard questions
+## 8. Hard questions
 
 <details><summary>1. You disable a button in the browser so users without permission can't delete machines. Is it secure?</summary>
 

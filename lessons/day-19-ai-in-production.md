@@ -22,6 +22,17 @@ flowchart TB
     K -->|yes| S["Saved with rule, prompt<br/>and model versions"]
     S --> H["Person reviews"]
     H --> E["Corrections feed<br/>the evaluations"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class H,P who
+    class E,S good
+    class X bad
+    class K,M ask
+    class J data
+    style DEMO fill:none,stroke:#8a93a6
 ```
 
 **Treat the LLM as a brilliant, slow, expensive contractor who is sometimes confidently wrong.** Everything around it exists because of one of those words.
@@ -59,6 +70,14 @@ stateDiagram-v2
     Edited --> Approved
     Failed --> Queued: retry
     Approved --> [*]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class NeedsReview,Queued who
+    class Approved good
+    class Failed bad
+    class Checking,Running ask
 ```
 
 Each change of state is saved. The worker can crash at any point and another continues. "Edited" is gold: every correction is a labelled example for your evaluation set.
@@ -75,6 +94,12 @@ flowchart LR
     D -->|no| X["Stop"]
     D -->|yes| E["1% of users,<br/>compare"] --> F["Everyone"]
     G["Real failures"] --> C
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class E,F good
+    class G,X bad
+    class D ask
 ```
 
 - Keep a **held-out** set. If you tune the prompt on the same cases you report, you're overfitting, exactly as with a model.
@@ -103,6 +128,10 @@ flowchart TB
     E["Fix 1: answer policy questions<br/>only from the policy text, quote it"] -.-> A
     F["Fix 2: evaluate on policy questions<br/>before each release"] -.-> B
     G["Fix 3: hand refunds<br/>to a person or a fixed rule"] -.-> C
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    class E,F,G good
+    class A,B,C,D bad
 ```
 
 **Why it matters**
@@ -111,11 +140,54 @@ flowchart TB
 - Citing the source wasn't enough, because the text contradicted it. A link proves nothing unless something checks that they agree.
 - Where a mistake creates an obligation (prices, refunds, safety), use fixed rules. Let the LLM explain, not decide.
 
-## 7. Look at it live
+## 7. In real code
+
+The core of the product diagram: call, check, retry a limited number of times, and save every step.
+
+**Python**
+
+```python
+class Correction(BaseModel):                         # the shape we accept, nothing else
+    original: str
+    corrected: str
+    rule_id: str
+
+def numbers(text: str) -> list[str]:
+    return sorted(re.findall(r"\d+(?:[.,]\d+)?", text))
+
+def run_job(job, llm, store, rules, attempts=3):
+    store.save(job.id, status="running")
+    feedback = ""
+    for attempt in range(1, attempts + 1):
+        try:
+            raw = llm.complete(build_prompt(job.sentence, rules, feedback), timeout=30)
+            result = Correction.model_validate_json(raw)              # right structure?
+            if result.rule_id not in rules.ids:
+                raise ValueError(f"unknown rule {result.rule_id}")    # invented a rule?
+            if numbers(result.corrected) != numbers(job.sentence):
+                raise ValueError("a number changed")                  # changed the meaning?
+        except (ValueError, TimeoutError) as error:
+            feedback = f"Your last answer was rejected: {error}"
+            store.save(job.id, status="running", attempt=attempt, problem=str(error))
+            continue
+        store.save(job.id, status="needs_review", result=result,
+                   model=llm.version, rules=rules.version)            # who produced this?
+        return
+    store.save(job.id, status="failed")                               # visible, not silent
+```
+
+**What to notice**
+- About three of these lines are "AI". The rest is weeks 1 to 4.
+- The number check is plain code: cheap, exact, and it never gets tired. Use it for everything that *can* be checked exactly, and leave the rest to evaluations and people.
+- Success means `needs_review`, not `approved`. The model proposes, a person decides.
+- `llm` and `store` come from outside (day 7). In a test, `llm` is a fake that returns broken answers on purpose.
+- Because every step is saved, refreshing the page or restarting the server loses nothing that matters.
+
+## 8. Look at it live
 
 Take an AI assistant you use. Find out: what happens if you refresh during an answer? Does it show sources, and do they support the text? How does it behave when it can't know? What would you log to investigate a complaint?
 
-## 8. Hard questions
+## 9. Hard questions
 
 <details><summary>1. A PoC gives great answers. The team wants to launch in 2 weeks. What are your 5 blocking questions?</summary>
 

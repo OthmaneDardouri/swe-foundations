@@ -11,6 +11,14 @@ flowchart TB
     U["UNIT: many<br/>one rule, no outside world<br/>milliseconds, exact location of the bug"]
     S["STATIC CHECKS: always on<br/>types, linting<br/>free, find mistakes before running"]
     E --- I --- U --- S
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    classDef data fill:#1b2130,stroke:#1b2130,color:#fefefe
+    class U good
+    class E bad
+    class I ask
+    class S data
 ```
 
 The higher you go, the more confidence per test, and the more time, cost and random failures. The shape follows from the economics, not from tradition.
@@ -31,6 +39,10 @@ A test that fails at every refactor teaches the team to ignore tests.
 ```mermaid
 flowchart LR
     A["79.9<br/>no alert"] --> B["80.0<br/>?"] --> C["80.1<br/>alert"] --> D["missing value<br/>?"] --> E["-999<br/>sensor error code<br/>?"]
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class A,C good
+    class B,D,E ask
 ```
 
 The value of writing this isn't only the test. It forces the question "what *should* happen at exactly 80?", which nobody had asked.
@@ -44,6 +56,10 @@ flowchart LR
     T["Our tests"] --> F["Fake email service<br/>accepts everything"]
     P["Production"] --> R["Real email service<br/>rejects long subjects"]
     F -.->|"gap: tests are green,<br/>production fails"| R
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    class F,T good
+    class P,R bad
 ```
 
 Close the gap with a few **contract tests** that check both sides against the same agreement, and with integration tests against the real thing.
@@ -61,6 +77,8 @@ Tests check what you thought of. For the rest you need other layers:
 ```mermaid
 flowchart LR
     A["Types and<br/>validation"] --> B["Tests"] --> C["Code review"] --> D["Gradual<br/>release"] --> E["Monitoring"] --> F["Fast<br/>rollback"]
+    classDef good fill:#d8f3e5,stroke:#00915a,color:#06402a
+    class A,B,C,D,E,F good
 ```
 
 Each layer has holes. Trouble gets through only when the holes line up.
@@ -80,6 +98,12 @@ flowchart TB
     C --> I
     I --> D["Reads field 21,<br/>which doesn't exist"]
     D --> E["Crash inside the core of Windows,<br/>and again at each restart"]
+    classDef who fill:#dce8ff,stroke:#0a5cff,color:#0b2255
+    classDef bad fill:#ffe0dd,stroke:#e6261f,color:#5e110d
+    classDef ask fill:#fff0c7,stroke:#d99a00,color:#4d3700
+    class I who
+    class C,D,E bad
+    class A,B,T,V ask
 ```
 
 **Why it matters**
@@ -88,11 +112,55 @@ flowchart TB
 - "It's only data, not code" led to a lighter process. If data can crash the system, treat it like code. The same applies to configuration and to prompts.
 - A release to 1% of machines first would have turned a world event into a bad morning. They added staged releases, a check on array limits and more tests afterwards.
 
-## 6. Look at it live
+## 6. In real code
+
+The rule, then its tests. Read the *tests* first: they're the clearest description of what the system does.
+
+**Python: the rule**
+
+```python
+SENSOR_ERROR = -999.0
+
+class BadReading(ValueError):
+    """The sensor didn't measure anything we can trust."""
+
+def is_alert(celsius: float | None) -> bool:
+    if celsius is None or celsius == SENSOR_ERROR:
+        raise BadReading(f"unusable value: {celsius}")
+    return celsius > 80
+```
+
+**Python: the tests (pytest)**
+
+```python
+@pytest.mark.parametrize(
+    "celsius, expected",
+    [
+        (79.9, False),
+        (80.0, False),      # exactly at the limit: we asked, and it's NOT an alert
+        (80.1, True),
+        (140.0, True),      # no upper limit by accident
+    ],
+)
+def test_alert_only_above_80(celsius, expected):
+    assert is_alert(celsius) is expected
+
+@pytest.mark.parametrize("broken", [None, -999.0])
+def test_broken_sensor_is_never_reported_as_fine(broken):
+    with pytest.raises(BadReading):
+        is_alert(broken)
+```
+
+**What to notice**
+- The comment on `80.0` records a *decision*. In a year nobody will remember it, but the test will.
+- The easy bug is `-999 > 80` being false, so a dead sensor looks healthy. The second test exists only for that.
+- Test names are sentences about behaviour. When one fails, the name alone tells you what broke.
+
+## 7. Look at it live
 
 Open a merged pull request in a well-known project, such as [pytest's](https://github.com/pytest-dev/pytest/pulls?q=is%3Apr+is%3Amerged). Find the checks at the bottom: what ran automatically? Then find a changed test. Can you tell the *behaviour* it protects just from its name?
 
-## 7. Hard questions
+## 8. Hard questions
 
 <details><summary>1. You inherit 20,000 lines with no tests and must change one rule. What do you do first?</summary>
 
